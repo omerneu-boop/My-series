@@ -145,7 +145,7 @@ const IMG = 'https://image.tmdb.org/t/p/';
 const LANG = 'en-US';                       // שפת הנתונים מ-TMDB (שמות ותקצירים)
 const REGION = 'IL';                        // איפה לבדוק זמינות סטרימינג
 const EXCLUDE_GENRES = [10767, 10763, 10766]; // טוק-שואו, חדשות, אופרות סבון
-const RATINGS = {4:'אהבתי מאוד', 3:'אהבתי', 2:'נחמד', 1:'לא אהבתי'};
+const RATINGS = {4:'אהבתי מאוד', 3:'אהבתי', 2:'הפסקתי באמצע', 1:'לא אהבתי'};
 const GENRES = {10759:'אקשן והרפתקאות',16:'אנימציה',35:'קומדיה',80:'פשע',99:'תיעודי',18:'דרמה',10751:'משפחה',10762:'ילדים',9648:'מסתורין',10763:'חדשות',10764:'ריאליטי',10765:'מדע בדיוני ופנטזיה',10766:'אופרת סבון',10767:'טוק-שואו',10768:'מלחמה ופוליטיקה',37:'מערבון'};
 const LS = {state:'st_state_v1', cfg:'st_cfg_v1', cache:'st_cache_v1', sugg:'st_sugg_v1', ui:'st_ui_v1'};
 const DETAIL_TTL = 12*3600e3, SUGG_TTL = 24*3600e3;
@@ -298,12 +298,12 @@ function renderSeen() {
   const unrated = base.filter(s => !s.rating).length;
   const body = items => ui.view === 'grid' ? `<div class="grid">${items.map(tile).join('')}</div>` : items.map(row).join('');
   const sec = (title, sub, items) => items.length ? `<h2 class="sec">${title} <span class="cnt">${items.length}</span></h2><p class="sub">${sub}</p>${body(items)}` : '';
-  return `<div class="chips">${chip('all','הכל ('+base.length+')')}${chip('4','אהבתי מאוד')}${chip('3','אהבתי')}${chip('w','עם אשתי')}${unrated ? chip('0','לא מדורג ('+unrated+')') : ''}${ui.showAll ? chip('2','נחמד') + chip('1','לא אהבתי') : ''}</div>
+  return `<div class="chips">${chip('all','הכל ('+base.length+')')}${chip('4','אהבתי מאוד')}${chip('3','אהבתי')}${chip('w','עם אשתי')}${unrated ? chip('0','לא מדורג ('+unrated+')') : ''}${ui.showAll ? chip('2','הפסקתי באמצע') + chip('1','לא אהבתי') : ''}</div>
   <div class="bar"><span>${dated ? dated + ' עם תאריך לעונה הבאה' : ''}</span>
   <span class="sp"><button class="chip ${ui.view === 'grid' ? 'on' : ''}" data-act="view" data-v="grid">פוסטרים</button><button class="chip ${ui.view === 'list' ? 'on' : ''}" data-act="view" data-v="list">רשימה</button></span></div>
   ${sec('עדיין רצות', 'מהקרובה ביותר לחזור, למעלה', running)}${sec('הסתיימו', 'אין עוד עונות', ended)}
   ${list.length ? '' : '<div class="empty">אין סדרות בסינון הזה</div>'}
-  ${low.length ? `<div class="acts" style="justify-content:center;margin-top:20px"><button class="btn" data-act="toggleall">${ui.showAll ? 'הסתר' : 'הצג גם'} סדרות שסימנת ״נחמד״ או ״לא אהבתי״ (${low.length})</button></div>` : ''}`;
+  ${low.length ? `<div class="acts" style="justify-content:center;margin-top:20px"><button class="btn" data-act="toggleall">${ui.showAll ? 'הסתר' : 'הצג גם'} סדרות שהפסקת באמצע או שלא אהבת (${low.length})</button></div>` : ''}`;
 }
 
 const whyHtml = (pre, names) => names?.length ? esc(pre) + names.map(n => `<bdi>${esc(n)}</bdi>`).join(', ') : '';
@@ -482,7 +482,7 @@ async function doSearch(q) {
 /* ---------- ייבוא רשימה ---------- */
 function openImport() {
   dlgOpen(`<h2 style="margin:0 0 6px;font-size:19px">ייבוא רשימה</h2>
-    <p class="sub">שם סדרה בכל שורה (באנגלית). אפשר להוסיף שנה בסוגריים ודירוג בסוף השורה: 4 אהבתי מאוד, 3 אהבתי, 2 נחמד, 1 לא אהבתי, w רוצה לראות. לדוגמה: <span dir="ltr">Dark (2017), 2</span></p>
+    <p class="sub">שם סדרה בכל שורה (באנגלית). אפשר להוסיף שנה בסוגריים ודירוג בסוף השורה: 4 אהבתי מאוד, 3 אהבתי, 2 צפיתי והפסקתי באמצע, 1 לא אהבתי, w רוצה לראות. לדוגמה: <span dir="ltr">Dark (2017), 2</span></p>
     <textarea id="imp" placeholder="Breaking Bad, 4&#10;Peaky Blinders, 3&#10;The Office"></textarea>
     <div class="acts"><button class="btn pri" data-act="doimport">ייבא</button><button class="btn" data-act="close" style="margin-inline-start:auto">סגור</button></div>
     <div class="log" id="implog"></div>`);
