@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f6f3">
+<title>הסדרות שלי</title>
+<style>
+:root{--bg:#f7f6f3;--card:#fff;--fg:#1b1b1f;--mut:#6b6b73;--line:#e6e4df;--acc:#2f5bea;--acc-bg:#e8edff;--good:#1f7a4d;--good-bg:#e2f4ea;--bad:#b3261e;--bad-bg:#fbe9e7;--warn:#9a5b00;--warn-bg:#fff1d6}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1c1c20;--fg:#ececf0;--mut:#9a9aa4;--line:#2c2c32;--acc:#8aa6ff;--acc-bg:#232b4a;--good:#5fd39a;--good-bg:#173326;--bad:#ff8a80;--bad-bg:#3a1d1b;--warn:#ffc266;--warn-bg:#3a2d12}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew",Arial,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;flex:1}
+.ib{background:none;border:1px solid var(--line);border-radius:10px;width:40px;height:40px;font-size:18px;display:grid;place-items:center}
+.ib.spin{opacity:.5}
+#banner{margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:14px;display:none}
+#banner.on{display:block}
+main{padding:12px 16px;max-width:720px;margin:0 auto}
+nav{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:0;padding:8px 2px;font-size:13px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:10px}
+nav button b{font-size:19px;font-weight:400;line-height:1}
+nav button.on{color:var(--acc);font-weight:600}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px;color:var(--mut)}
+.chip.on{background:var(--acc-bg);color:var(--acc);border-color:transparent;font-weight:600}
+.bar{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--mut);font-size:14px}
+.bar select{margin-inline-start:auto;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+.row,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+.row{display:flex;gap:12px;padding:10px;align-items:center;cursor:pointer}
+.rb{flex:1;min-width:0}
+.rt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{color:var(--mut);font-size:13px}
+.poster{flex:none;border-radius:8px;background:var(--line);object-fit:cover;display:grid;place-items:center;color:var(--mut);font-weight:700;overflow:hidden}
+.poster.sm{width:52px;height:78px}
+.poster.md{width:84px;height:126px}
+.poster.lg{width:96px;height:144px}
+.pill{flex:none;font-size:13px;padding:4px 10px;border-radius:999px;border:1px dashed var(--line);color:var(--mut);background:none;white-space:nowrap}
+.pill.r4{background:var(--good-bg);color:var(--good);border:0;font-weight:600}
+.pill.r3{background:var(--acc-bg);color:var(--acc);border:0}
+.pill.r2{background:var(--line);color:var(--mut);border:0}
+.pill.r1{background:var(--bad-bg);color:var(--bad);border:0}
+.badge{display:inline-block;font-size:13px;padding:2px 9px;border-radius:8px;margin-top:4px;background:var(--acc-bg);color:var(--acc);font-weight:600}
+.badge.soon{background:var(--good-bg);color:var(--good)}
+.badge.dim{background:none;color:var(--mut);font-weight:400;padding-inline:0}
+.prov{font-size:13px;color:var(--mut);margin-top:4px}
+.card{display:flex;gap:12px;padding:12px}
+.card .rt{white-space:normal}
+.ov{font-size:14px;color:var(--fg);opacity:.85;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin:4px 0}
+.why{font-size:13px;color:var(--acc)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.card .btn{padding:6px 10px;font-size:13px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;font-size:14px}
+.btn.pri{background:var(--acc);color:#fff;border-color:transparent}
+.btn.dng{color:var(--bad)}
+h2.sec{font-size:17px;margin:18px 0 4px}
+p.sub{color:var(--mut);font-size:14px;margin:0 0 10px}
+.empty{text-align:center;color:var(--mut);padding:40px 16px}
+.empty b{display:block;color:var(--fg);font-size:18px;margin-bottom:6px}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:90vh;border-radius:20px 20px 0 0;background:var(--card);color:var(--fg);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.sheet{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:16px 0 8px;font-size:15px;color:var(--mut);font-weight:600}
+.sh{display:flex;gap:12px}
+.sh h2{margin:0 0 2px;font-size:19px}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rg .btn{padding:12px 8px;font-size:15px;text-align:center}
+.rg .btn.on{background:var(--acc-bg);color:var(--acc);border-color:var(--acc);font-weight:600}
+.sr{display:flex;gap:6px;flex-wrap:wrap}
+.sr .btn.on{background:var(--acc-bg);color:var(--acc);border-color:var(--acc)}
+input[type=text],input[type=search],textarea{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:120px;direction:ltr;text-align:left}
+label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+.sres{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
+.log{font-size:13px;color:var(--mut);max-height:180px;overflow:auto;margin-top:8px;white-space:pre-wrap}
+details{margin-top:18px;color:var(--mut)}
+#toast{position:fixed;inset-inline:16px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:20;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:14px;text-align:center;display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>הסדרות שלי</h1>
+  <button class="ib" id="btnRefresh" data-act="refresh" title="רענן" aria-label="רענן">↻</button>
+  <button class="ib" data-act="settings" title="הגדרות" aria-label="הגדרות">⚙</button>
+</header>
+<div id="banner"></div>
+<main id="view"></main>
+<nav>
+  <button data-act="tab" data-tab="seen"><b>✓</b>צפיתי</button>
+  <button data-act="tab" data-tab="sugg"><b>✦</b>הצעות</button>
+  <button data-act="tab" data-tab="want"><b>☆</b>רוצה לראות</button>
+  <button data-act="add"><b>＋</b>הוספה</button>
+</nav>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- קבועים ---------- */
+const API = 'https://api.themoviedb.org/3';
+const IMG = 'https://image.tmdb.org/t/p/';
+const LANG = 'en-US';                       // שפת הנתונים מ-TMDB (שמות ותקצירים)
+const REGION = 'IL';                        // איפה לבדוק זמינות סטרימינג
+const EXCLUDE_GENRES = [10767, 10763, 10766]; // טוק-שואו, חדשות, אופרות סבון
+const RATINGS = {4:'אהבתי מאוד', 3:'אהבתי', 2:'נחמד', 1:'לא אהבתי'};
+const GENRES = {10759:'אקשן והרפתקאות',16:'אנימציה',35:'קומדיה',80:'פשע',99:'תיעודי',18:'דרמה',10751:'משפחה',10762:'ילדים',9648:'מסתורין',10763:'חדשות',10764:'ריאליטי',10765:'מדע בדיוני ופנטזיה',10766:'אופרת סבון',10767:'טוק-שואו',10768:'מלחמה ופוליטיקה',37:'מערבון'};
+const LS = {state:'st_state_v1', cfg:'st_cfg_v1', cache:'st_cache_v1', sugg:'st_sugg_v1', ui:'st_ui_v1'};
+const DETAIL_TTL = 12*3600e3, SUGG_TTL = 24*3600e3;
+
+/* ---------- אחסון מקומי ---------- */
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } };
+const save = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+let state = load(LS.state) || {shows:{}};
+let cfg   = load(LS.cfg)   || {key:'', fb:''};
+let cache = load(LS.cache) || {};
+let sugg  = load(LS.sugg)  || null;
+let ui    = Object.assign({tab:'seen', filter:'all', sort:'next'}, load(LS.ui) || {});
+let building = false, buildProg = '', refreshing = false;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const live = () => Object.values(state.shows).filter(s => s.status !== 'del');
+const known = () => new Set(live().map(s => +s.id));
+const saveCache = () => save(LS.cache, cache);
+
+/* ---------- TMDB ---------- */
+async function tmdb(path, params = {}) {
+  if (!cfg.key) throw new Error('NOKEY');
+  const u = new URL(API + path);
+  const bearer = cfg.key.length > 40;
+  if (!bearer) u.searchParams.set('api_key', cfg.key);
+  u.searchParams.set('language', LANG);
+  for (const [k,v] of Object.entries(params)) u.searchParams.set(k, v);
+  const r = await fetch(u, bearer ? {headers:{Authorization:'Bearer ' + cfg.key, accept:'application/json'}} : {});
+  if (r.status === 401) throw new Error('BADKEY');
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function pool(items, n, fn) {
+  let i = 0;
+  const workers = Array.from({length: Math.min(n, items.length)}, async () => {
+    while (i < items.length) {
+      const k = i++;
+      try { await fn(items[k], k); }
+      catch(e) { if (e.message === 'BADKEY' || e.message === 'NOKEY') throw e; console.warn(e); }
+    }
+  });
+  await Promise.all(workers);
+}
+async function details(id, force) {
+  const c = cache[id];
+  if (c && !force && Date.now() - c.t < DETAIL_TTL) return c.d;
+  const d = await tmdb('/tv/' + id, {append_to_response:'watch/providers'});
+  const prov = d['watch/providers']?.results?.[REGION];
+  const slim = {
+    id: d.id, name: d.name, overview: (d.overview || '').slice(0, 420), poster: d.poster_path,
+    year: (d.first_air_date || '').slice(0,4), status: d.status, vote: d.vote_average,
+    genres: (d.genres || []).map(g => g.id), nSeasons: d.number_of_seasons,
+    next: d.next_episode_to_air ? {s:d.next_episode_to_air.season_number, e:d.next_episode_to_air.episode_number, date:d.next_episode_to_air.air_date} : null,
+    seasons: (d.seasons || []).filter(s => s.season_number > 0).map(s => ({n:s.season_number, date:s.air_date})),
+    prov: (prov?.flatrate || []).map(p => p.provider_name).slice(0,4)
+  };
+  cache[id] = {t: Date.now(), d: slim};
+  saveCache();
+  return slim;
+}
+
+/* ---------- לוגיקת תאריך עונה חדשה ---------- */
+const todayStr = () => new Date().toISOString().slice(0,10);
+function nextInfo(d) {
+  const today = todayStr();
+  const n = d.next;
+  if (n && n.date && n.date >= today) return {kind: n.e === 1 ? 'season' : 'episode', season: n.s, date: n.date};
+  const fs = (d.seasons || []).filter(s => s.date && s.date > today).sort((a,b) => a.date.localeCompare(b.date))[0];
+  if (fs) return {kind:'season', season: fs.n, date: fs.date};
+  if (d.status === 'Ended' || d.status === 'Canceled') return {kind:'ended'};
+  return {kind:'tbd'};
+}
+const D = s => new Date(s + 'T00:00:00');
+const fmtMonth = s => D(s).toLocaleDateString('he-IL', {month:'long', year:'numeric'});
+const fmtDay = s => D(s).toLocaleDateString('he-IL', {day:'numeric', month:'long'});
+const daysTo = s => Math.round((D(s) - D(todayStr())) / 864e5);
+function nextBadge(id, hideTbd) {
+  const d = cache[id]?.d; if (!d) return '';
+  const n = nextInfo(d);
+  if (n.kind === 'season') {
+    const soon = daysTo(n.date) <= 45;
+    return `<span class="badge ${soon?'soon':''}">עונה ${n.season} · ${soon ? fmtDay(n.date) : fmtMonth(n.date)}</span>`;
+  }
+  if (n.kind === 'episode') return `<span class="badge soon">עונה ${n.season} · פרק הבא ${fmtDay(n.date)}</span>`;
+  if (n.kind === 'ended') return `<span class="badge dim">הסתיימה</span>`;
+  return hideTbd ? '' : `<span class="badge dim">אין תאריך לעונה הבאה עדיין</span>`;
+}
+function nextRank(id) {
+  const d = cache[id]?.d; if (!d) return 9e15;
+  const n = nextInfo(d);
+  if (n.kind === 'season' || n.kind === 'episode') return +D(n.date);
+  return n.kind === 'tbd' ? 8e15 : 9e15;
+}
+function extras(id, withProv = true, hideTbd = false) {
+  const d = cache[id]?.d; if (!d) return '';
+  return nextBadge(id, hideTbd) + (withProv && d.prov?.length ? `<div class="prov">לצפייה ב: <bdi>${esc(d.prov.join(', '))}</bdi></div>` : '');
+}
+const seasonsText = n => !n ? '' : n === 1 ? 'עונה אחת' : n + ' עונות';
+
+/* ---------- עדכון מצב ---------- */
+function setShow(id, patch, meta = {}) {
+  const old = state.shows[id] || {id: +id};
+  state.shows[id] = {...old, ...(meta.name ? {name: meta.name} : {}), ...(meta.poster !== undefined ? {poster: meta.poster} : {}), ...(meta.year ? {year: meta.year} : {}), ...patch, u: Date.now()};
+  save(LS.state, state); pushSoon();
+}
+function metaOf(id, pre) {
+  const d = cache[id]?.d;
+  if (d) return {name: d.name, poster: d.poster, year: d.year};
+  if (pre) return {name: pre.name, poster: pre.poster, year: pre.year};
+  const s = state.shows[id]; return s ? {name: s.name, poster: s.poster, year: s.year} : {};
+}
+
+/* ---------- תצוגה ---------- */
+function poster(path, name, size) {
+  const w = size === 'sm' ? 'w154' : 'w185';
+  return path ? `<img class="poster ${size}" loading="lazy" alt="" src="${IMG}${w}${path}">` : `<div class="poster ${size}">${esc((name||'?')[0])}</div>`;
+}
+const ratingPill = s => `<button class="pill ${s.rating ? 'r'+s.rating : ''}" data-act="open" data-id="${s.id}">${s.rating ? RATINGS[s.rating] : 'דרג'}</button>`;
+
+function row(s) {
+  const d = cache[s.id]?.d;
+  const meta = [s.year, seasonsText(d?.nSeasons), s.status === 'watching' ? 'בצפייה כעת' : ''].filter(Boolean).join(' · ');
+  return `<div class="row" data-act="open" data-id="${s.id}">${poster(s.poster, s.name, 'sm')}
+    <div class="rb"><div class="rt">${esc(s.name)}</div><div class="meta">${esc(meta)}</div>
+    <div class="extras" data-id="${s.id}" data-prov="0">${extras(s.id, false)}</div></div>${ratingPill(s)}</div>`;
+}
+
+function renderSeen() {
+  const all = live().filter(s => s.status === 'seen' || s.status === 'watching');
+  if (!all.length) return `<div class="empty"><b>עוד אין סדרות ברשימה</b>הוסף סדרה בכפתור ＋ למטה, או ייבא רשימה שלמה בבת אחת.<div class="acts" style="justify-content:center"><button class="btn pri" data-act="import">ייבוא רשימה</button><button class="btn" data-act="add">חיפוש והוספה</button></div></div>`;
+  const f = ui.filter;
+  let list = all.filter(s => f === 'all' ? true : f === '0' ? !s.rating : String(s.rating) === f);
+  const rk = s => s.rating || 0;
+  const sorters = {
+    next: (a,b) => nextRank(a.id) - nextRank(b.id) || rk(b) - rk(a),
+    rating: (a,b) => rk(b) - rk(a) || a.name.localeCompare(b.name),
+    name: (a,b) => a.name.localeCompare(b.name),
+    added: (a,b) => (b.u||0) - (a.u||0)
+  };
+  list.sort(sorters[ui.sort] || sorters.next);
+  const withDate = all.filter(s => { const d = cache[s.id]?.d; if (!d) return false; const k = nextInfo(d).kind; return k === 'season' || k === 'episode'; }).length;
+  const chip = (v, t) => `<button class="chip ${f===v?'on':''}" data-act="filter" data-v="${v}">${t}</button>`;
+  const unrated = all.filter(s => !s.rating).length;
+  return `<div class="chips">${chip('all','הכל ('+all.length+')')}${chip('4','אהבתי מאוד')}${chip('3','אהבתי')}${chip('2','נחמד')}${chip('1','לא אהבתי')}${unrated ? chip('0','לא מדורג ('+unrated+')') : ''}</div>
+  <div class="bar"><span>${withDate ? withDate + ' עם עונה חדשה צפויה' : ''}</span>
+  <select data-act="sort" aria-label="מיון">${[['next','מיון: עונה חדשה'],['rating','מיון: דירוג'],['name','מיון: שם'],['added','מיון: נוספו לאחרונה']].map(([v,t]) => `<option value="${v}" ${ui.sort===v?'selected':''}>${t}</option>`).join('')}</select></div>
+  ${list.map(row).join('') || '<div class="empty">אין סדרות בסינון הזה</div>'}`;
+}
+
+const whyHtml = (pre, names) => names?.length ? esc(pre) + names.map(n => `<bdi>${esc(n)}</bdi>`).join(', ') : '';
+function card(it, why) {
+  const id = it.id;
+  const genres = (it.genres || []).slice(0,3).map(g => GENRES[g]).filter(Boolean).join(', ');
+  const meta = [it.year, it.vote ? '★ ' + it.vote.toFixed(1) : '', genres].filter(Boolean).join(' · ');
+  return `<div class="card" data-id="${id}">${poster(it.poster, it.name, 'md')}
+    <div class="rb"><div class="rt" data-act="open" data-id="${id}" style="cursor:pointer">${esc(it.name)}</div>
+    <div class="meta">${esc(meta)}</div>
+    <div class="ov" dir="auto" data-act="open" data-id="${id}">${esc(it.overview || '')}</div>
+    ${why ? `<div class="why">${why}</div>` : ''}
+    <div class="extras" data-id="${id}" data-tbd="0">${extras(id, true, true)}</div>
+    <div class="acts"><button class="btn pri" data-act="open" data-id="${id}">ראיתי</button><button class="btn" data-act="want" data-id="${id}">רוצה לראות</button><button class="btn" data-act="no" data-id="${id}">לא מעניין</button></div></div></div>`;
+}
+const toCard = it => ({id: it.id, name: it.name, poster: it.poster_path ?? it.poster, year: it.year ?? (it.first_air_date || '').slice(0,4), vote: it.vote_average ?? it.vote, overview: it.overview, genres: it.genre_ids ?? it.genres});
+
+function renderSugg() {
+  const seeds = live().filter(s => (s.status === 'seen' || s.status === 'watching') && s.rating >= 3);
+  if (building) return `<div class="empty"><b>מחשב הצעות…</b>${esc(buildProg)}</div>`;
+  if (!seeds.length) return `<div class="empty"><b>עוד אין על מה להתבסס</b>דרג לפחות כמה סדרות שאהבת (״אהבתי״ או ״אהבתי מאוד״) וההצעות יופיעו כאן.</div>`;
+  if (!sugg) return `<div class="empty"><b>אין הצעות עדיין</b><button class="btn pri" data-act="rebuild">חשב הצעות</button></div>`;
+  const k = known();
+  const a = (sugg.a || []).filter(x => !k.has(x.id) && !hidden(x.id));
+  const b = (sugg.b || []).filter(x => !k.has(x.id) && !hidden(x.id));
+  return `<div class="bar"><span>לפי ${seeds.length} סדרות שאהבת · עודכן ${new Date(sugg.t).toLocaleDateString('he-IL')}</span><button class="btn" style="margin-inline-start:auto" data-act="rebuild">חשב מחדש</button></div>
+  <h2 class="sec">מתאימות לך</h2><p class="sub">סדרות שלא ראית, שמומלצות על ידי סדרות שאהבת.</p>
+  ${a.map(x => card(x, whyHtml('כי אהבת: ', x.because))).join('') || '<div class="empty">אין הצעות כרגע</div>'}
+  ${b.length ? `<h2 class="sec">חדשות שמתאימות לך</h2><p class="sub">סדרות שעלו בחודשים האחרונים בז׳אנרים שאתה אוהב.</p>${b.map(x => card(x, whyHtml('ז׳אנרים: ', x.because))).join('')}` : ''}`;
+}
+const hidden = id => state.shows[id] && state.shows[id].status !== 'del';
+
+function renderWant() {
+  const want = live().filter(s => s.status === 'want').sort((a,b) => (b.u||0) - (a.u||0));
+  const no = live().filter(s => s.status === 'no');
+  const items = want.map(s => {
+    const d = cache[s.id]?.d;
+    return card({id: s.id, name: s.name, poster: s.poster, year: s.year, vote: d?.vote, overview: d?.overview, genres: d?.genres});
+  });
+  return (items.join('') || `<div class="empty"><b>הרשימה ריקה</b>סדרות שתסמן ״רוצה לראות״ יופיעו כאן.</div>`) +
+    (no.length ? `<details><summary>סדרות שסימנת ״לא מעניין״ (${no.length})</summary>${no.map(s => `<div class="row" style="cursor:default"><div class="rb"><div class="rt">${esc(s.name)}</div></div><button class="btn" data-act="restore" data-id="${s.id}">שחזר</button></div>`).join('')}</details>` : '');
+}
+
+function render() {
+  const t = ui.tab;
+  document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('#view').innerHTML = t === 'seen' ? renderSeen() : t === 'sugg' ? renderSugg() : renderWant();
+  const ids = [...document.querySelectorAll('#view .extras')].map(e => +e.dataset.id);
+  hydrate(ids);
+}
+let renderT; const renderSoon = () => { clearTimeout(renderT); renderT = setTimeout(render, 250); };
+
+/* טעינת פרטים (תאריכי עונות, פלטפורמות) לפריטים שמוצגים, ועדכון הכרטיסים במקום */
+async function hydrate(ids) {
+  const need = [...new Set(ids)].filter(id => !cache[id] || Date.now() - cache[id].t > DETAIL_TTL);
+  if (!need.length || !cfg.key) return;
+  try {
+    await pool(need, 5, async id => {
+      await details(id);
+      document.querySelectorAll(`.extras[data-id="${id}"]`).forEach(el => { el.innerHTML = extras(id, el.dataset.prov !== '0', el.dataset.tbd === '0'); });
+    });
+  } catch(e) { fail(e); }
+}
+
+/* ---------- הצעות ---------- */
+function seedSig() { return live().filter(s => s.rating).map(s => s.id + ':' + s.rating).sort().join(','); }
+async function buildSuggestions() {
+  if (building) return;
+  building = true; buildProg = 'מתחיל…'; render();
+  try {
+    const W = {4:3, 3:2, 2:0.4, 1:-1.5};
+    const seeds = live().filter(s => (s.status === 'seen' || s.status === 'watching') && s.rating);
+    const pos = seeds.filter(s => W[s.rating] > 0.5).sort((a,b) => W[b.rating] - W[a.rating] || (b.u||0) - (a.u||0)).slice(0, 30);
+    const neg = seeds.filter(s => s.rating === 1).slice(0, 15);
+    const k = known(), score = new Map();
+    let done = 0;
+    await pool([...pos, ...neg], 5, async s => {
+      const r = await tmdb(`/tv/${s.id}/recommendations`);
+      for (const it of r.results || []) {
+        const e = score.get(it.id) || {it, score: 0, because: []};
+        e.score += W[s.rating];
+        if (W[s.rating] > 0) e.because.push({n: s.name, w: W[s.rating]});
+        score.set(it.id, e);
+      }
+      buildProg = `${++done} מתוך ${pos.length + neg.length}`; if (ui.tab === 'sugg') render();
+    });
+    const a = [...score.values()]
+      .filter(e => e.score > 0 && !k.has(e.it.id) && e.it.poster_path && e.it.vote_count >= 100 && e.it.vote_average >= 6.8 && !(e.it.genre_ids || []).some(g => EXCLUDE_GENRES.includes(g)))
+      .sort((x,y) => y.score - x.score || y.it.vote_average - x.it.vote_average).slice(0, 24)
+      .map(e => ({...toCard(e.it), because: e.because.sort((p,q) => q.w - p.w).slice(0,3).map(b => b.n)}));
+    // חדשות: דיסקאבר לפי הז'אנרים המובילים
+    const gw = {};
+    for (const s of pos) { const d = cache[s.id]?.d || await details(s.id).catch(() => null); (d?.genres || []).forEach(g => { if (!EXCLUDE_GENRES.includes(g)) gw[g] = (gw[g] || 0) + W[s.rating]; }); }
+    const top = Object.entries(gw).sort((x,y) => y[1] - x[1]).slice(0,3).map(x => +x[0]);
+    let b = [];
+    if (top.length) {
+      const since = new Date(Date.now() - 270*864e5).toISOString().slice(0,10);
+      const r = await tmdb('/discover/tv', {with_genres: top.join('|'), without_genres: EXCLUDE_GENRES.join(','), 'first_air_date.gte': since, 'vote_count.gte': 40, 'vote_average.gte': 7, sort_by: 'popularity.desc', watch_region: REGION});
+      const names = top.map(g => GENRES[g]).filter(Boolean);
+      b = (r.results || []).filter(it => !k.has(it.id) && it.poster_path && !a.some(x => x.id === it.id) && !(it.genre_ids || []).some(g => EXCLUDE_GENRES.includes(g))).slice(0, 12)
+        .map(it => ({...toCard(it), because: names.filter((n,i) => (it.genre_ids || []).includes(top[i]))}));
+    }
+    sugg = {t: Date.now(), sig: seedSig(), a, b};
+    save(LS.sugg, sugg);
+  } catch(e) { fail(e); }
+  building = false; render();
+}
+
+/* ---------- חלון סדרה (דירוג וסטטוס) ---------- */
+let sheetPre = null;
+function dlgOpen(html) { const d = $('#dlg'); d.innerHTML = `<div class="sheet">${html}</div>`; if (!d.open) d.showModal(); }
+function dlgClose() { const d = $('#dlg'); if (d.open) d.close(); }
+function openShow(id, pre) {
+  id = +id; if (pre) sheetPre = pre;
+  const s = state.shows[id], d = cache[id]?.d;
+  const m = {...(sheetPre && sheetPre.id === id ? sheetPre : {}), ...(s || {}), ...(d ? {name: d.name, poster: d.poster, year: d.year, overview: d.overview} : {})};
+  const cur = s && s.status !== 'del' ? s : null;
+  const st = cur?.status;
+  const sbtn = (v, t) => `<button class="btn ${st === v ? 'on' : ''}" data-act="status" data-id="${id}" data-v="${v}">${t}</button>`;
+  dlgOpen(`<div class="sh">${poster(m.poster, m.name, 'lg')}<div class="rb"><h2>${esc(m.name)}</h2>
+    <div class="meta">${esc([m.year, seasonsText(d?.nSeasons), (d?.genres || []).slice(0,3).map(g => GENRES[g]).filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div>
+    <div class="extras" data-id="${id}" data-tbd="0">${extras(id, true, true)}</div></div></div>
+    ${m.overview ? `<p dir="auto" style="font-size:14px;opacity:.9">${esc(m.overview)}</p>` : ''}
+    <h3>איך היה?</h3><div class="rg">${[4,3,2,1].map(r => `<button class="btn ${cur?.rating === r ? 'on' : ''}" data-act="rate" data-id="${id}" data-v="${r}">${RATINGS[r]}</button>`).join('')}</div>
+    <h3>סטטוס</h3><div class="sr">${sbtn('seen','ראיתי')}${sbtn('watching','צופה כעת')}${sbtn('want','רוצה לראות')}${sbtn('no','לא מעניין')}</div>
+    <div class="acts" style="margin-top:18px">${cur ? `<button class="btn dng" data-act="remove" data-id="${id}">הסר מהרשימה</button>` : ''}<button class="btn" data-act="close" style="margin-inline-start:auto">סגור</button></div>`);
+  if (cfg.key && (!d || Date.now() - cache[id].t > DETAIL_TTL)) details(id).then(() => { if ($('#dlg').open && $('#dlg h2')) openShow(id); renderSoon(); }).catch(() => {});
+}
+
+/* ---------- הוספה וחיפוש ---------- */
+let searchT;
+function openAdd() {
+  dlgOpen(`<h2 style="margin:0 0 10px;font-size:19px">הוספת סדרה</h2>
+    <input type="search" id="q" placeholder="חפש סדרה (באנגלית)" autocomplete="off">
+    <div id="sres"></div>
+    <div class="acts" style="margin-top:14px"><button class="btn" data-act="import">ייבוא רשימה שלמה</button><button class="btn" data-act="close" style="margin-inline-start:auto">סגור</button></div>`);
+  setTimeout(() => $('#q')?.focus(), 50);
+}
+async function doSearch(q) {
+  const box = $('#sres'); if (!box) return;
+  if (q.trim().length < 2) { box.innerHTML = ''; return; }
+  try {
+    const r = await tmdb('/search/tv', {query: q.trim()});
+    const res = (r.results || []).slice(0, 8);
+    box.innerHTML = res.map(it => `<div class="sres" data-act="pick" data-id="${it.id}" data-name="${esc(it.name)}" data-poster="${esc(it.poster_path || '')}" data-year="${esc((it.first_air_date || '').slice(0,4))}" data-ov="${esc((it.overview || '').slice(0,300))}">${poster(it.poster_path, it.name, 'sm')}<div class="rb"><div class="rt">${esc(it.name)}</div><div class="meta">${esc((it.first_air_date || '').slice(0,4))}${known().has(it.id) ? ' · כבר ברשימה' : ''}</div></div></div>`).join('') || '<p class="sub">לא נמצא כלום</p>';
+  } catch(e) { box.innerHTML = `<p class="sub">${esc(errText(e))}</p>`; }
+}
+
+/* ---------- ייבוא רשימה ---------- */
+function openImport() {
+  dlgOpen(`<h2 style="margin:0 0 6px;font-size:19px">ייבוא רשימה</h2>
+    <p class="sub">שם סדרה בכל שורה (באנגלית). אפשר להוסיף דירוג בסוף השורה: 4 אהבתי מאוד, 3 אהבתי, 2 נחמד, 1 לא אהבתי. לדוגמה: <span dir="ltr">Succession, 4</span></p>
+    <textarea id="imp" placeholder="Breaking Bad, 4&#10;Peaky Blinders, 3&#10;The Office"></textarea>
+    <div class="acts"><button class="btn pri" data-act="doimport">ייבא</button><button class="btn" data-act="close" style="margin-inline-start:auto">סגור</button></div>
+    <div class="log" id="implog"></div>`);
+}
+async function doImport() {
+  const lines = ($('#imp').value || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const log = $('#implog'); let n = 0;
+  log.textContent = '';
+  for (const line of lines) {
+    const m = line.match(/^(.*?)\s*[,;|]\s*([1-4])$/);
+    const name = (m ? m[1] : line).trim(), rating = m ? +m[2] : null;
+    try {
+      const r = await tmdb('/search/tv', {query: name});
+      const it = (r.results || [])[0];
+      if (!it) { log.textContent += `✗ ${name} — לא נמצא\n`; continue; }
+      if (known().has(it.id)) { log.textContent += `• ${it.name} — כבר ברשימה\n`; continue; }
+      setShow(it.id, {status: 'seen', rating}, {name: it.name, poster: it.poster_path, year: (it.first_air_date || '').slice(0,4)});
+      n++; log.textContent += `✓ ${name} ← ${it.name} (${(it.first_air_date || '').slice(0,4)})\n`;
+    } catch(e) { log.textContent += `✗ ${name} — ${errText(e)}\n`; if (e.message === 'BADKEY' || e.message === 'NOKEY') break; }
+  }
+  log.textContent += `\nנוספו ${n} סדרות. בדוק שהזיהוי נכון, ודרג את מה שחסר דירוג.`;
+  render(); refreshAll();
+}
+
+/* ---------- הגדרות וגיבוי ---------- */
+function openSettings() {
+  dlgOpen(`<h2 style="margin:0 0 6px;font-size:19px">הגדרות</h2>
+    <label class="f" for="fkey">מפתח TMDB (API key או Read Access Token)</label>
+    <input type="text" id="fkey" dir="ltr" value="${esc(cfg.key)}" autocomplete="off" placeholder="themoviedb.org ← Settings ← API">
+    <label class="f" for="ffb">הגדרות Firebase לסנכרון בין מכשירים (אופציונלי)</label>
+    <textarea id="ffb" placeholder="הדבק את firebaseConfig">${esc(cfg.fb)}</textarea>
+    <p class="sub" id="syncst">${esc(syncStatus)}</p>
+    <div class="acts"><button class="btn pri" data-act="savecfg">שמור</button><button class="btn" data-act="export">ייצוא גיבוי</button><label class="btn" style="cursor:pointer">ייבוא גיבוי<input type="file" id="fimp" accept="application/json" hidden></label><button class="btn" data-act="close" style="margin-inline-start:auto">סגור</button></div>`);
+}
+function parseCfg(t) {
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < 0) throw new Error('bad');
+  let s = t.slice(a, b + 1);
+  try { return JSON.parse(s); } catch(e) {}
+  s = s.replace(/\/\/.*$/gm, '').replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*}/g, '}');
+  return JSON.parse(s);
+}
+
+/* ---------- סנכרון Firebase (אופציונלי) ---------- */
+let docRef = null, syncStatus = 'לא מוגדר (הנתונים נשמרים במכשיר הזה בלבד)', pushT;
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('script')); document.head.appendChild(s); });
+async function initFirebase() {
+  docRef = null;
+  if (!cfg.fb || !cfg.fb.trim()) { syncStatus = 'לא מוגדר (הנתונים נשמרים במכשיר הזה בלבד)'; return; }
+  try {
+    const conf = parseCfg(cfg.fb);
+    if (!window.firebase) {
+      await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+      await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+    }
+    const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(conf);
+    docRef = app.firestore().collection('series_tracker').doc('main');
+    await pullRemote();
+    await pushNow();
+    syncStatus = 'מסונכרן ✓';
+  } catch(e) { console.warn(e); docRef = null; syncStatus = 'שגיאת סנכרון: בדוק את ההגדרות ואת חוקי Firestore'; }
+}
+async function pullRemote() {
+  if (!docRef) return false;
+  const snap = await docRef.get();
+  if (!snap.exists) return false;
+  let remote = {}; try { remote = JSON.parse(snap.data().json || '{}'); } catch(e) {}
+  let changed = false;
+  for (const [id, r] of Object.entries(remote)) { const l = state.shows[id]; if (!l || (r.u || 0) > (l.u || 0)) { state.shows[id] = r; changed = true; } }
+  if (changed) save(LS.state, state);
+  return changed;
+}
+async function pushNow() { if (docRef) await docRef.set({json: JSON.stringify(state.shows), u: Date.now()}); }
+function pushSoon() { if (!docRef) return; clearTimeout(pushT); pushT = setTimeout(() => pushNow().then(() => syncStatus = 'מסונכרן ✓').catch(() => syncStatus = 'שגיאת סנכרון'), 1500); }
+
+/* ---------- רענון ---------- */
+async function refreshAll(force) {
+  if (refreshing || !cfg.key) return;
+  refreshing = true; $('#btnRefresh').classList.add('spin');
+  const ids = live().filter(s => ['seen','watching','want'].includes(s.status)).map(s => s.id)
+    .filter(id => force || !cache[id] || Date.now() - cache[id].t > DETAIL_TTL);
+  try {
+    await pool(ids, 5, async id => { await details(id, true); renderSoon(); });
+  } catch(e) { fail(e); }
+  refreshing = false; $('#btnRefresh').classList.remove('spin'); render();
+}
+
+/* ---------- שגיאות והודעות ---------- */
+function errText(e) {
+  return e.message === 'NOKEY' ? 'חסר מפתח TMDB. הוסף אותו בהגדרות.' : e.message === 'BADKEY' ? 'מפתח TMDB לא תקין.' : 'שגיאת רשת, נסה שוב בעוד רגע.';
+}
+function fail(e) { const b = $('#banner'); b.textContent = errText(e); b.classList.add('on'); }
+function clearBanner() { $('#banner').classList.remove('on'); }
+let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 2200); }
+
+/* ---------- אירועים ---------- */
+document.addEventListener('click', async e => {
+  const dlg = $('#dlg');
+  if (e.target === dlg) { dlgClose(); return; }
+  const t = e.target.closest('[data-act]'); if (!t || t.tagName === 'SELECT') return;
+  const act = t.dataset.act, id = t.dataset.id;
+  switch (act) {
+    case 'tab': ui.tab = t.dataset.tab; save(LS.ui, ui); render(); window.scrollTo(0, 0);
+      if (ui.tab === 'sugg' && !building && (!sugg || sugg.sig !== seedSig() || Date.now() - sugg.t > SUGG_TTL)) { if (live().some(s => s.rating >= 3)) buildSuggestions(); }
+      break;
+    case 'filter': ui.filter = t.dataset.v; save(LS.ui, ui); render(); break;
+    case 'open': openShow(id); break;
+    case 'close': dlgClose(); break;
+    case 'rate': {
+      const r = +t.dataset.v, cur = state.shows[id];
+      const same = cur && cur.status !== 'del' && cur.rating === r;
+      const status = cur && (cur.status === 'seen' || cur.status === 'watching') ? cur.status : 'seen';
+      setShow(id, {status, rating: same ? null : r}, metaOf(id, sheetPre));
+      dlgClose(); render(); toast(same ? 'הדירוג בוטל' : 'נשמר: ' + RATINGS[r]); break;
+    }
+    case 'status': {
+      const v = t.dataset.v, cur = state.shows[id];
+      setShow(id, {status: v, ...(v === 'want' || v === 'no' ? {rating: null} : {})}, metaOf(id, sheetPre));
+      dlgClose(); render(); toast('נשמר'); break;
+    }
+    case 'want': setShow(id, {status: 'want', rating: null}, metaOf(id, sugg && [...sugg.a, ...sugg.b].find(x => x.id == id))); render(); toast('נוסף לרשימת הצפייה'); break;
+    case 'no': setShow(id, {status: 'no', rating: null}, metaOf(id, sugg && [...sugg.a, ...sugg.b].find(x => x.id == id))); render(); toast('לא תוצע שוב'); break;
+    case 'restore': setShow(id, {status: 'want'}); render(); break;
+    case 'remove': setShow(id, {status: 'del', rating: null}); dlgClose(); render(); toast('הוסר'); break;
+    case 'add': openAdd(); break;
+    case 'pick': sheetPre = {id: +id, name: t.dataset.name, poster: t.dataset.poster || null, year: t.dataset.year, overview: t.dataset.ov}; openShow(id); break;
+    case 'import': openImport(); break;
+    case 'doimport': doImport(); break;
+    case 'settings': openSettings(); break;
+    case 'savecfg':
+      cfg = {key: $('#fkey').value.trim(), fb: $('#ffb').value.trim()}; save(LS.cfg, cfg); clearBanner();
+      dlgClose(); toast('נשמר'); await initFirebase(); render(); refreshAll(); break;
+    case 'export': {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], {type: 'application/json'}));
+      a.download = 'series-backup.json'; a.click(); break;
+    }
+    case 'refresh': clearBanner(); refreshAll(true); if (ui.tab === 'sugg') buildSuggestions(); break;
+    case 'rebuild': buildSuggestions(); break;
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.dataset.act === 'sort') { ui.sort = e.target.value; save(LS.ui, ui); render(); }
+  if (e.target.id === 'fimp' && e.target.files[0]) {
+    e.target.files[0].text().then(t => {
+      const o = JSON.parse(t); let n = 0;
+      for (const [id, r] of Object.entries(o.shows || {})) { const l = state.shows[id]; if (!l || (r.u || 0) > (l.u || 0)) { state.shows[id] = r; n++; } }
+      save(LS.state, state); pushSoon(); dlgClose(); render(); toast('יובאו ' + n + ' פריטים'); refreshAll();
+    }).catch(() => toast('קובץ לא תקין'));
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { clearTimeout(searchT); const v = e.target.value; searchT = setTimeout(() => doSearch(v), 350); }
+});
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return;
+  if (docRef) { try { if (await pullRemote()) render(); } catch(e) {} }
+  refreshAll();
+});
+
+/* ---------- אתחול ---------- */
+(async function boot() {
+  render();
+  if (!cfg.key) { openSettings(); fail(new Error('NOKEY')); }
+  await initFirebase();
+  render();
+  refreshAll();
+  if (ui.tab === 'sugg' && !building && live().some(s => s.rating >= 3) && (!sugg || sugg.sig !== seedSig() || Date.now() - sugg.t > SUGG_TTL)) buildSuggestions();
+})();
+</script>
+</body>
+</html>
