@@ -623,10 +623,15 @@ const IMPORT7 = `Tiger King (2020), 3, solo
 Don't F**k with Cats: Hunting an Internet Killer (2019), 3, solo
 Sunderland 'Til I Die (2018), 4, solo
 Welcome to Wrexham (2022), 2, solo`;
+const IMPORT8 = `Pluribus (2025), 3, solo
+Task (2025), 3, liked
+The Wire (2002), w
+Slow Horses (2022), w
+Landman (2024), w`;
 let importingX = false;
 async function maybeImport2() {
   if (importingX || seeding || !cfg.key || !live().length) return;
-  const jobs = [['st_import2', IMPORT2], ['st_import3', IMPORT3], ['st_import4', IMPORT4], ['st_import5', IMPORT5], ['st_import6', IMPORT6], ['st_import7', IMPORT7]].filter(j => !load(j[0]));
+  const jobs = [['st_import2', IMPORT2], ['st_import3', IMPORT3], ['st_import4', IMPORT4], ['st_import5', IMPORT5], ['st_import6', IMPORT6], ['st_import7', IMPORT7], ['st_import8', IMPORT8]].filter(j => !load(j[0]));
   if (!jobs.length) return;
   importingX = true;
   try {
