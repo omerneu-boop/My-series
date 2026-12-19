@@ -3,13 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f7f6f3">
+<meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121214" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="סדרות">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>הסדרות שלי</title>
 <style>
 :root{--bg:#f7f6f3;--card:#fff;--fg:#1b1b1f;--mut:#6b6b73;--line:#e6e4df;--acc:#2f5bea;--acc-bg:#e8edff;--good:#1f7a4d;--good-bg:#e2f4ea;--bad:#b3261e;--bad-bg:#fbe9e7;--warn:#9a5b00;--warn-bg:#fff1d6}
 @media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1c1c20;--fg:#ececf0;--mut:#9a9aa4;--line:#2c2c32;--acc:#8aa6ff;--acc-bg:#232b4a;--good:#5fd39a;--good-bg:#173326;--bad:#ff8a80;--bad-bg:#3a1d1b;--warn:#ffc266;--warn-bg:#3a2d12}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,.log{-webkit-user-select:text;user-select:text}
+button,.row,.chip,.card,.sres{touch-action:manipulation}
+.row:active,.chip:active,.btn:active,nav button:active{opacity:.65}
+#install{display:none;margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:var(--acc-bg);color:var(--acc);font-size:14px;align-items:center;gap:8px;flex-wrap:wrap}
+#install.on{display:flex}
+#install span{flex:1;min-width:180px}
 body{background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew",Arial,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;cursor:pointer}
 header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
@@ -88,6 +104,7 @@ details{margin-top:18px;color:var(--mut)}
   <button class="ib" data-act="settings" title="הגדרות" aria-label="הגדרות">⚙</button>
 </header>
 <div id="banner"></div>
+<div id="install"><span id="installtxt"></span><button class="btn pri" id="installbtn" data-act="install" hidden>התקן</button><button class="btn" data-act="noinstall">לא עכשיו</button></div>
 <main id="view"></main>
 <nav>
   <button data-act="tab" data-tab="seen"><b>✓</b>צפיתי</button>
@@ -546,6 +563,8 @@ document.addEventListener('click', async e => {
     }
     case 'refresh': clearBanner(); refreshAll(true); if (ui.tab === 'sugg') buildSuggestions(); break;
     case 'rebuild': buildSuggestions(); break;
+    case 'install': if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } hideInstall(); break;
+    case 'noinstall': save('st_noinstall', 1); hideInstall(); break;
   }
 });
 document.addEventListener('change', e => {
@@ -566,6 +585,19 @@ document.addEventListener('visibilitychange', async () => {
   if (docRef) { try { if (await pullRemote()) render(); } catch(e) {} }
   refreshAll();
 });
+
+/* ---------- התקנה כאפליקציה ---------- */
+let deferredInstall = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function showInstall(msg, withBtn) {
+  if (isStandalone() || load('st_noinstall')) return;
+  $('#installtxt').textContent = msg; $('#installbtn').hidden = !withBtn; $('#install').classList.add('on');
+}
+const hideInstall = () => $('#install').classList.remove('on');
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstall('אפשר להתקין את זה כאפליקציה על מסך הבית', true); });
+window.addEventListener('appinstalled', hideInstall);
+if (/iphone|ipad|ipod/i.test(navigator.userAgent)) showInstall('להתקנה על מסך הבית: לוחצים על כפתור השיתוף ואז על ״הוסף למסך הבית״', false);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* ---------- אתחול ---------- */
 (async function boot() {
