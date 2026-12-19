@@ -399,7 +399,7 @@ function scoreRecs(pairs, k) {
     m.set(it.id, e);
   }
   return [...m.values()]
-    .filter(e => e.score > 0 && !k.has(e.it.id) && e.it.poster_path && e.it.vote_count >= 100 && e.it.vote_average >= 6.8 && !(e.it.genre_ids || []).some(g => EXCLUDE_GENRES.includes(g)))
+    .filter(e => e.score > 0 && !k.has(e.it.id) && e.it.poster_path && e.it.vote_count >= 100 && e.it.vote_average >= 7 && !(e.it.genre_ids || []).some(g => EXCLUDE_GENRES.includes(g)))
     .sort((x,y) => y.score - x.score || y.it.vote_average - x.it.vote_average).slice(0, 24)
     .map(e => ({...toCard(e.it), because: e.because.sort((p,q) => q.w - p.w).slice(0,3).map(b => b.n)}));
 }
@@ -594,10 +594,21 @@ The Leftovers (2014), 3
 Only Murders in the Building (2021), 1
 Fleabag (2016), 1
 The Last Dance (2020), 4`;
+const IMPORT4 = `Dexter: Resurrection (2025), 4, solo`;
+/* תיקון חד־פעמי (19.12.2026): The Bear נצפתה יחד ואהבתם מאוד */
+const PATCH1 = {'thebear': {rating: 4, wife: 'liked'}};
+function applyPatch1() {
+  if (load('st_patch1') || !live().length) return;
+  const map = PATCH1;
+  let hit = 0;
+  live().forEach(s => { const pt = map[nkey(s.name)]; if (pt) { setShow(s.id, pt); hit++; } });
+  if (!hit) return;
+  save('st_patch1', 1); render();
+}
 let importingX = false;
 async function maybeImport2() {
   if (importingX || seeding || !cfg.key || !live().length) return;
-  const jobs = [['st_import2', IMPORT2], ['st_import3', IMPORT3]].filter(j => !load(j[0]));
+  const jobs = [['st_import2', IMPORT2], ['st_import3', IMPORT3], ['st_import4', IMPORT4]].filter(j => !load(j[0]));
   if (!jobs.length) return;
   importingX = true;
   try {
@@ -624,6 +635,7 @@ async function maybeSeed() {
   } catch(e) { fail(e); }
   seeding = false;
   applyWifeSeed();
+  applyPatch1();
   maybeImport2();
 }
 
@@ -804,6 +816,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
   if (!cfg.key) { openSettings(); fail(new Error('NOKEY')); }
   await initFirebase();
   applyWifeSeed();
+  applyPatch1();
   render();
   refreshAll();
   maybeSeed();
