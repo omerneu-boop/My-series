@@ -588,6 +588,7 @@ function applyWifeSeed() {
   if (n) toast('סומנו ' + n + ' סדרות שצפיתם בהן יחד');
 }
 /* ייבוא חד־פעמי נוסף (נשלח ב-19.12.2026) */
+const APP_VER = 'v21';
 const IMPORT2 = `House of Cards (2013), 4
 Lost (2004), 3, liked
 The White Lotus (2021), 4, liked
@@ -683,7 +684,7 @@ function openSettings() {
     <textarea id="ffb" placeholder="ברירת מחדל: הפרויקט של המתכונים. אפשר להדביק כאן אחר.">${esc(cfg.fb)}</textarea>
     <p class="sub" id="syncst">${esc(syncStatus)}</p>
     <div class="acts"><button class="btn pri" data-act="savecfg">שמור</button><button class="btn" data-act="export">ייצוא גיבוי</button><label class="btn" style="cursor:pointer">ייבוא גיבוי<input type="file" id="fimp" accept="application/json" hidden></label><button class="btn" data-act="close" style="margin-inline-start:auto">סגור</button></div>
-    <p dir="ltr" style="margin:16px 0 0;font-size:11px;line-height:1.5;color:var(--mut);text-align:center">This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org" target="_blank" rel="noopener" style="color:inherit">TMDB</a>.<br>Streaming availability data by JustWatch via TMDB.</p>`);
+    <p dir="ltr" style="margin:16px 0 0;font-size:11px;line-height:1.5;color:var(--mut);text-align:center">This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org" target="_blank" rel="noopener" style="color:inherit">TMDB</a>.<br>Streaming availability data by JustWatch via TMDB.<br>${APP_VER}</p>`);
 }
 function parseCfg(t) {
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
@@ -842,7 +843,17 @@ const hideInstall = () => $('#install').classList.remove('on');
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstall('אפשר להתקין את זה כאפליקציה על מסך הבית', true); });
 window.addEventListener('appinstalled', hideInstall);
 if (/iphone|ipad|ipod/i.test(navigator.userAgent)) showInstall('להתקנה על מסך הבית: לוחצים על כפתור השיתוף ואז על ״הוסף למסך הבית״', false);
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const hadCtl = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtl || reloaded || document.querySelector('dialog[open]')) return;
+    reloaded = true; location.reload();
+  });
+}
 
 /* ---------- אתחול ---------- */
 (async function boot() {
