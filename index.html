@@ -157,7 +157,7 @@ let state = load(LS.state) || {shows:{}};
 let cfg   = load(LS.cfg)   || {key:'', fb:''};
 let cache = load(LS.cache) || {};
 let sugg  = load(LS.sugg)  || null;
-let ui    = Object.assign({tab:'sugg', filter:'all', sort:'next', view:'grid', mode:'me', showAll:false}, load(LS.ui) || {});
+let ui    = Object.assign({tab:'sugg', filter:'all', sort:'next', view:'grid', mode:'me', wplan:'both', showAll:false}, load(LS.ui) || {});
 let building = false, buildProg = '', refreshing = false;
 
 const $ = s => document.querySelector(s);
@@ -307,7 +307,7 @@ function renderSeen() {
 }
 
 const whyHtml = (pre, names) => names?.length ? esc(pre) + names.map(n => `<bdi>${esc(n)}</bdi>`).join(', ') : '';
-function card(it, why) {
+function card(it, why, plan) {
   const id = it.id;
   const genres = (it.genres || []).slice(0,3).map(g => GENRES[g]).filter(Boolean).join(', ');
   const meta = [it.year, it.vote ? '★ ' + it.vote.toFixed(1) : '', genres].filter(Boolean).join(' · ');
@@ -317,7 +317,7 @@ function card(it, why) {
     <div class="ov" dir="auto" data-act="open" data-id="${id}">${esc(it.overview || '')}</div>
     ${why ? `<div class="why">${why}</div>` : ''}
     <div class="extras" data-id="${id}" data-tbd="0">${extras(id, true, true)}</div>
-    <div class="acts"><button class="btn pri" data-act="open" data-id="${id}">ראיתי</button><button class="btn" data-act="want" data-id="${id}">רוצה לראות</button><button class="btn" data-act="no" data-id="${id}">לא מעניין</button></div></div></div>`;
+    <div class="acts"><button class="btn pri" data-act="open" data-id="${id}">ראיתי</button>${plan !== undefined ? `<button class="btn" data-act="plan" data-id="${id}" data-v="${plan === 'both' ? 'solo' : 'both'}">${plan === 'both' ? 'העבר ללבד' : 'העבר לביחד'}</button>${plan === 'none' ? `<button class="btn" data-act="plan" data-id="${id}" data-v="solo">העבר ללבד</button>` : ''}` : `<button class="btn" data-act="want" data-id="${id}">רוצה לראות</button>`}<button class="btn" data-act="no" data-id="${id}">לא מעניין</button></div></div></div>`;
 }
 const toCard = it => ({id: it.id, name: it.name, poster: it.poster_path ?? it.poster, year: it.year ?? (it.first_air_date || '').slice(0,4), vote: it.vote_average ?? it.vote, overview: it.overview, genres: it.genre_ids ?? it.genres});
 
@@ -347,11 +347,17 @@ const hidden = id => state.shows[id] && state.shows[id].status !== 'del';
 function renderWant() {
   const want = live().filter(s => s.status === 'want').sort((a,b) => (b.u||0) - (a.u||0));
   const no = live().filter(s => s.status === 'no');
-  const items = want.map(s => {
+  const cnt = {both: want.filter(s => s.plan === 'both').length, solo: want.filter(s => s.plan === 'solo').length};
+  cnt.none = want.length - cnt.both - cnt.solo;
+  let pl = ui.wplan; if (pl === 'none' && !cnt.none) pl = 'both'; if (!['both','solo','none'].includes(pl)) pl = 'both';
+  const seg = `<div class="seg"><button class="${pl === 'both' ? 'on' : ''}" data-act="wplan" data-v="both">ביחד (${cnt.both})</button><button class="${pl === 'solo' ? 'on' : ''}" data-act="wplan" data-v="solo">לבד (${cnt.solo})</button>${cnt.none ? `<button class="${pl === 'none' ? 'on' : ''}" data-act="wplan" data-v="none">לא שויכו (${cnt.none})</button>` : ''}</div>`;
+  const shown = want.filter(s => pl === 'none' ? (s.plan !== 'both' && s.plan !== 'solo') : s.plan === pl);
+  const items = shown.map(s => {
     const d = cache[s.id]?.d;
-    return card({id: s.id, name: s.name, poster: s.poster, year: s.year, vote: d?.vote, overview: d?.overview, genres: d?.genres});
+    return card({id: s.id, name: s.name, poster: s.poster, year: s.year, vote: d?.vote, overview: d?.overview, genres: d?.genres}, '', pl === 'none' ? 'none' : pl);
   });
-  return (items.join('') || `<div class="empty"><b>הרשימה ריקה</b>סדרות שתסמן ״רוצה לראות״ יופיעו כאן.</div>`) +
+  const emptyMsg = pl === 'both' ? 'סדרות שתסמן ״רוצה לראות״ מההצעות ״לשנינו״ יופיעו כאן.' : pl === 'solo' ? 'סדרות שתסמן ״רוצה לראות״ מההצעות ״בשבילי״ יופיעו כאן.' : '';
+  return seg + (items.join('') || `<div class="empty"><b>הרשימה ריקה</b>${emptyMsg}</div>`) +
     (no.length ? `<details><summary>סדרות שסימנת ״לא מעניין״ (${no.length})</summary>${no.map(s => `<div class="row" style="cursor:default"><div class="rb"><div class="rt">${esc(s.name)}</div></div><button class="btn" data-act="restore" data-id="${s.id}">שחזר</button></div>`).join('')}</details>` : '');
 }
 
@@ -455,6 +461,7 @@ function openShow(id, pre) {
     ${m.overview ? `<p dir="auto" style="font-size:14px;opacity:.9">${esc(m.overview)}</p>` : ''}
     <h3>איך היה?</h3><div class="rg">${[4,3,2,1].map(r => `<button class="btn ${cur?.rating === r ? 'on' : ''}" data-act="rate" data-id="${id}" data-v="${r}">${RATINGS[r]}</button>`).join('')}</div>
     <h3>סטטוס</h3><div class="sr">${sbtn('seen','ראיתי')}${sbtn('watching','צופה כעת')}${sbtn('want','רוצה לראות')}${sbtn('no','לא מעניין')}</div>
+    ${cur && st === 'want' ? `<h3>עם מי תראו?</h3><div class="sr">${['solo','both'].map(v => `<button class="btn ${cur.plan === v ? 'on' : ''}" data-act="plan" data-id="${id}" data-v="${v}">${v === 'solo' ? 'לבד' : 'ביחד'}</button>`).join('')}</div>` : ''}
     ${cur && (st === 'seen' || st === 'watching') ? `<h3>עם מי צפית?</h3><div class="sr">${wbtn('solo','לבד')}${wbtn('liked','עם אשתי, והיא אהבה')}${wbtn('meh','עם אשתי, היא פחות')}</div>` : ''}
     <div class="acts" style="margin-top:18px">${cur ? `<button class="btn dng" data-act="remove" data-id="${id}">הסר מהרשימה</button>` : ''}<button class="btn" data-act="close" style="margin-inline-start:auto">סגור</button></div>`);
   if (cfg.key && (!d || Date.now() - cache[id].t > DETAIL_TTL)) details(id).then(() => { if ($('#dlg').open && $('#dlg h2')) openShow(id); renderSoon(); }).catch(() => {});
@@ -498,7 +505,7 @@ async function importLines(lines, log) {
   let n = 0;
   for (const rawLine of lines) {
     let line = rawLine, wifeV = null;
-    const wm = line.match(/^(.*?)\s*[,;|]\s*(liked|meh|solo)$/i);
+    const wm = line.match(/^(.*?)\s*[,;|]\s*(liked|meh|solo|both)$/i);
     if (wm) { wifeV = wm[2].toLowerCase(); line = wm[1]; }
     const m = line.match(/^(.*?)\s*[,;|]\s*([1-4wW])$/);
     let name = (m ? m[1] : line).trim();
@@ -516,7 +523,7 @@ async function importLines(lines, log) {
       }
       if (!it) { log.textContent += `✗ ${name} — לא נמצא\n`; continue; }
       if (known().has(it.id)) { log.textContent += `• ${it.name} — כבר ברשימה\n`; continue; }
-      setShow(it.id, {status: want ? 'want' : 'seen', rating, ...(want ? {} : {wife: wifeV || 'solo'})}, {name: it.name, poster: it.poster_path, year: (it.first_air_date || '').slice(0,4)});
+      setShow(it.id, {status: want ? 'want' : 'seen', rating, ...(want ? (wifeV === 'solo' || wifeV === 'both' ? {plan: wifeV} : {}) : {wife: wifeV === 'both' ? 'solo' : (wifeV || 'solo')})}, {name: it.name, poster: it.poster_path, year: (it.first_air_date || '').slice(0,4)});
       n++; log.textContent += `✓ ${name} ← ${it.name} (${(it.first_air_date || '').slice(0,4)})${want ? ' · רוצה לראות' : ''}\n`;
     } catch(e) { log.textContent += `✗ ${name} — ${errText(e)}\n`; if (e.message === 'BADKEY' || e.message === 'NOKEY') break; }
   }
@@ -749,6 +756,8 @@ document.addEventListener('click', async e => {
       break;
     case 'filter': ui.filter = t.dataset.v; save(LS.ui, ui); render(); break;
     case 'view': ui.view = t.dataset.v; save(LS.ui, ui); render(); break;
+    case 'wplan': ui.wplan = t.dataset.v; save(LS.ui, ui); render(); break;
+    case 'plan': { setShow(id, {plan: t.dataset.v}); if (t.closest('dialog')) openShow(id); render(); toast(t.dataset.v === 'both' ? 'עבר לביחד' : 'עבר ללבד'); break; }
     case 'mode': ui.mode = t.dataset.v; save(LS.ui, ui); render(); break;
     case 'toggleall': ui.showAll = !ui.showAll; if (!ui.showAll && (ui.filter === '1' || ui.filter === '2')) ui.filter = 'all'; save(LS.ui, ui); render(); break;
     case 'wife': { const cur = state.shows[id]; if (cur) { setShow(id, {wife: cur.wife === t.dataset.v ? null : t.dataset.v}); openShow(id); render(); } break; }
@@ -766,7 +775,7 @@ document.addEventListener('click', async e => {
       setShow(id, {status: v, ...(v === 'want' || v === 'no' ? {rating: null} : {})}, metaOf(id, sheetPre));
       dlgClose(); render(); toast('נשמר'); break;
     }
-    case 'want': setShow(id, {status: 'want', rating: null}, metaOf(id, sugg && [...sugg.a, ...(sugg.b || []), ...(sugg.c || [])].find(x => x.id == id))); render(); toast('נוסף לרשימת הצפייה'); break;
+    case 'want': setShow(id, {status: 'want', rating: null, ...(state.shows[id]?.plan ? {} : {plan: ui.mode === 'both' ? 'both' : 'solo'})}, metaOf(id, sugg && [...sugg.a, ...(sugg.b || []), ...(sugg.c || [])].find(x => x.id == id))); render(); toast(ui.mode === 'both' ? 'נוסף לרשימת הצפייה: ביחד' : 'נוסף לרשימת הצפייה: לבד'); break;
     case 'no': setShow(id, {status: 'no', rating: null}, metaOf(id, sugg && [...sugg.a, ...(sugg.b || []), ...(sugg.c || [])].find(x => x.id == id))); render(); toast('לא תוצע שוב'); break;
     case 'restore': setShow(id, {status: 'want'}); render(); break;
     case 'remove': setShow(id, {status: 'del', rating: null}); dlgClose(); render(); toast('הוסר'); break;
