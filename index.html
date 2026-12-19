@@ -423,7 +423,7 @@ async function doSearch(q) {
 /* ---------- ייבוא רשימה ---------- */
 function openImport() {
   dlgOpen(`<h2 style="margin:0 0 6px;font-size:19px">ייבוא רשימה</h2>
-    <p class="sub">שם סדרה בכל שורה (באנגלית). אפשר להוסיף דירוג בסוף השורה: 4 אהבתי מאוד, 3 אהבתי, 2 נחמד, 1 לא אהבתי. לדוגמה: <span dir="ltr">Succession, 4</span></p>
+    <p class="sub">שם סדרה בכל שורה (באנגלית). אפשר להוסיף שנה בסוגריים ודירוג בסוף השורה: 4 אהבתי מאוד, 3 אהבתי, 2 נחמד, 1 לא אהבתי, w רוצה לראות. לדוגמה: <span dir="ltr">Dark (2017), 2</span></p>
     <textarea id="imp" placeholder="Breaking Bad, 4&#10;Peaky Blinders, 3&#10;The Office"></textarea>
     <div class="acts"><button class="btn pri" data-act="doimport">ייבא</button><button class="btn" data-act="close" style="margin-inline-start:auto">סגור</button></div>
     <div class="log" id="implog"></div>`);
@@ -433,15 +433,19 @@ async function doImport() {
   const log = $('#implog'); let n = 0;
   log.textContent = '';
   for (const line of lines) {
-    const m = line.match(/^(.*?)\s*[,;|]\s*([1-4])$/);
-    const name = (m ? m[1] : line).trim(), rating = m ? +m[2] : null;
+    const m = line.match(/^(.*?)\s*[,;|]\s*([1-4wW])$/);
+    let name = (m ? m[1] : line).trim();
+    const want = !!m && m[2].toLowerCase() === 'w', rating = m && !want ? +m[2] : null;
+    const ym = name.match(/^(.*?)\s*\((\d{4})\)$/);
+    const year = ym ? ym[2] : null; if (ym) name = ym[1].trim();
     try {
-      const r = await tmdb('/search/tv', {query: name});
+      let r = year ? await tmdb('/search/tv', {query: name, first_air_date_year: year}) : null;
+      if (!r || !(r.results || []).length) r = await tmdb('/search/tv', {query: name});
       const it = (r.results || [])[0];
       if (!it) { log.textContent += `✗ ${name} — לא נמצא\n`; continue; }
       if (known().has(it.id)) { log.textContent += `• ${it.name} — כבר ברשימה\n`; continue; }
-      setShow(it.id, {status: 'seen', rating}, {name: it.name, poster: it.poster_path, year: (it.first_air_date || '').slice(0,4)});
-      n++; log.textContent += `✓ ${name} ← ${it.name} (${(it.first_air_date || '').slice(0,4)})\n`;
+      setShow(it.id, {status: want ? 'want' : 'seen', rating}, {name: it.name, poster: it.poster_path, year: (it.first_air_date || '').slice(0,4)});
+      n++; log.textContent += `✓ ${name} ← ${it.name} (${(it.first_air_date || '').slice(0,4)})${want ? ' · רוצה לראות' : ''}\n`;
     } catch(e) { log.textContent += `✗ ${name} — ${errText(e)}\n`; if (e.message === 'BADKEY' || e.message === 'NOKEY') break; }
   }
   log.textContent += `\nנוספו ${n} סדרות. בדוק שהזיהוי נכון, ודרג את מה שחסר דירוג.`;
