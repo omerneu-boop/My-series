@@ -555,6 +555,23 @@ Ted Lasso (2020), 2
 The Bear (2022), 2
 Fauda (2015), 2
 Tehran (2020), 4`;
+/* סימון חד־פעמי: מה נצפה עם האישה (נשלח ב-19.12.2026). לא דורס סימון קיים */
+const WIFE_SEED = {'breaking bad':'liked','better call saul':'liked','severance':'liked','tehran':'liked','succession':'meh','money heist':'liked','prison break':'liked','stranger things':'liked','squid game':'liked','ozark':'meh','mr robot':'meh','friends':'liked','ted lasso':'liked','the bear':'meh'};
+const nkey = n => String(n || '').toLowerCase().replace(/[^a-z0-9\u0590-\u05ff]+/g, '');
+function applyWifeSeed() {
+  if (load('st_wife1') || seeding) return;
+  const shows = live().filter(s => s.status === 'seen' || s.status === 'watching');
+  if (!shows.length) return;
+  const map = {}; Object.entries(WIFE_SEED).forEach(([k, v]) => map[nkey(k)] = v);
+  let n = 0;
+  shows.forEach(s => {
+    if (s.wife) return;
+    const w = map[nkey(s.name)] || 'solo';
+    setShow(s.id, {wife: w}); if (w !== 'solo') n++;
+  });
+  save('st_wife1', 1); render();
+  if (n) toast('סומנו ' + n + ' סדרות שצפיתם בהן יחד');
+}
 let seeding = false;
 async function maybeSeed() {
   if (seeding || !cfg.key || load('st_seeded') || live().length) return;
@@ -566,6 +583,7 @@ async function maybeSeed() {
     if (live().some(s => s.rating >= 3) && !building) buildSuggestions();
   } catch(e) { fail(e); }
   seeding = false;
+  applyWifeSeed();
 }
 
 /* ---------- הגדרות וגיבוי ---------- */
@@ -743,6 +761,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
   render();
   if (!cfg.key) { openSettings(); fail(new Error('NOKEY')); }
   await initFirebase();
+  applyWifeSeed();
   render();
   refreshAll();
   maybeSeed();
