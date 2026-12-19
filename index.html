@@ -588,18 +588,29 @@ Rick and Morty (2013), 4, liked
 The Big Bang Theory (2007), 2
 How I Met Your Mother (2005), 3, liked
 The Good Place (2016), 2, meh`;
-let importing2 = false;
+const IMPORT3 = `Foundation (2021), 1
+Invincible (2021), 1
+The Leftovers (2014), 3
+Only Murders in the Building (2021), 1
+Fleabag (2016), 1
+The Last Dance (2020), 4`;
+let importingX = false;
 async function maybeImport2() {
-  if (importing2 || seeding || !cfg.key || load('st_import2') || !live().length) return;
-  importing2 = true;
+  if (importingX || seeding || !cfg.key || !live().length) return;
+  const jobs = [['st_import2', IMPORT2], ['st_import3', IMPORT3]].filter(j => !load(j[0]));
+  if (!jobs.length) return;
+  importingX = true;
   try {
-    const n = await importLines(IMPORT2.split('\n').map(l => l.trim()).filter(Boolean), {textContent: ''});
-    save('st_import2', 1);
-    if (n > 0) toast('נוספו ' + n + ' סדרות');
+    let total = 0;
+    for (const [flag, text] of jobs) {
+      total += await importLines(text.split('\n').map(l => l.trim()).filter(Boolean), {textContent: ''});
+      save(flag, 1);
+    }
+    if (total > 0) toast('נוספו ' + total + ' סדרות');
     render(); refreshAll();
     if (!building) buildSuggestions();
   } catch(e) { fail(e); }
-  importing2 = false;
+  importingX = false;
 }
 let seeding = false;
 async function maybeSeed() {
