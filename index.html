@@ -453,6 +453,7 @@ function openSettings() {
   dlgOpen(`<h2 style="margin:0 0 6px;font-size:19px">הגדרות</h2>
     <label class="f" for="fkey">מפתח TMDB (API key או Read Access Token)</label>
     <input type="text" id="fkey" dir="ltr" value="${esc(cfg.key)}" autocomplete="off" placeholder="themoviedb.org ← Settings ← API">
+    <p class="sub" id="keyst" style="margin:4px 0 0">${cfg.key ? 'המפתח נשמר במכשיר הזה ✓' : 'נשמר אוטומטית במכשיר הזה. בדפדפן אחר או באפליקציה אחרת צריך להזין שוב.'}</p>
     <label class="f" for="ffb">הגדרות Firebase לסנכרון בין מכשירים (אופציונלי)</label>
     <textarea id="ffb" placeholder="הדבק את firebaseConfig">${esc(cfg.fb)}</textarea>
     <p class="sub" id="syncst">${esc(syncStatus)}</p>
@@ -554,8 +555,8 @@ document.addEventListener('click', async e => {
     case 'doimport': doImport(); break;
     case 'settings': openSettings(); break;
     case 'savecfg':
-      cfg = {key: $('#fkey').value.trim(), fb: $('#ffb').value.trim()}; save(LS.cfg, cfg); clearBanner();
-      dlgClose(); toast('נשמר'); await initFirebase(); render(); refreshAll(); break;
+      cfg = {key: $('#fkey').value.trim(), fb: $('#ffb').value.trim()}; save(LS.cfg, cfg); cfgDirty = true;
+      dlgClose(); toast('נשמר'); break;
     case 'export': {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], {type: 'application/json'}));
@@ -577,8 +578,19 @@ document.addEventListener('change', e => {
     }).catch(() => toast('קובץ לא תקין'));
   }
 });
+let cfgDirty = false;
 document.addEventListener('input', e => {
+  if (e.target.id === 'fkey' || e.target.id === 'ffb') {
+    cfg = {key: ($('#fkey')?.value ?? cfg.key).trim(), fb: ($('#ffb')?.value ?? cfg.fb).trim()};
+    save(LS.cfg, cfg); cfgDirty = true;
+    const st = $('#keyst'); if (st) st.textContent = cfg.key ? 'המפתח נשמר במכשיר הזה ✓' : '';
+  }
   if (e.target.id === 'q') { clearTimeout(searchT); const v = e.target.value; searchT = setTimeout(() => doSearch(v), 350); }
+});
+$('#dlg').addEventListener('close', async () => {
+  if (!cfgDirty) return;
+  cfgDirty = false; clearBanner();
+  await initFirebase(); render(); refreshAll();
 });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible') return;
@@ -601,6 +613,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 
 /* ---------- אתחול ---------- */
 (async function boot() {
+  try { navigator.storage?.persist?.(); } catch(e) {}
   render();
   if (!cfg.key) { openSettings(); fail(new Error('NOKEY')); }
   await initFirebase();
