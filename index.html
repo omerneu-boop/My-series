@@ -384,7 +384,7 @@ async function hydrate(ids) {
 }
 
 /* ---------- הצעות ---------- */
-function seedSig() { return live().filter(s => s.rating).map(s => s.id + ':' + s.rating + (s.wife ? ':' + s.wife : '')).sort().join(','); }
+function seedSig() { return live().filter(s => s.rating).map(s => s.id + ':' + s.rating + (s.wife ? ':' + s.wife : '')).sort().join(',') + '|' + live().filter(s => s.status === 'no').map(s => s.id).sort().join(','); }
 const RECS_KEY = 'st_recs_v1', RECS_TTL = 7*864e5;
 let recsCache = load(RECS_KEY) || {};
 async function recsOf(id) {
@@ -396,7 +396,7 @@ async function recsOf(id) {
   save(RECS_KEY, recsCache);
   return slim;
 }
-function scoreRecs(pairs, k) {
+function scoreRecs(pairs, k, n = 24) {
   const m = new Map();
   for (const p of pairs) for (const it of p.list || []) {
     const e = m.get(it.id) || {it, score: 0, because: []};
@@ -406,8 +406,15 @@ function scoreRecs(pairs, k) {
   }
   return [...m.values()]
     .filter(e => e.score > 0 && !k.has(e.it.id) && e.it.poster_path && e.it.vote_count >= 100 && e.it.vote_average >= 7 && !(e.it.genre_ids || []).some(g => EXCLUDE_GENRES.includes(g)))
-    .sort((x,y) => y.score - x.score || y.it.vote_average - x.it.vote_average).slice(0, 24)
-    .map(e => ({...toCard(e.it), because: e.because.sort((p,q) => q.w - p.w).slice(0,3).map(b => b.n)}));
+    .sort((x,y) => y.score - x.score || y.it.vote_average - x.it.vote_average).slice(0, n)
+    .map(e => ({...toCard(e.it), score: e.score, because: e.because.sort((p,q) => q.w - p.w).slice(0,3).map(b => b.n)}));
+}
+/* בונוס לסדרות קצרות (עד 3 עונות), בלי לפגוע בארוכות */
+async function shortBoost(list, n = 24) {
+  await pool(list, 5, async x => { try { x.d = await details(x.id); } catch(e) {} });
+  return list.map(x => { const ns = x.d?.nSeasons; const m = ns && ns <= 2 ? 1.2 : ns === 3 ? 1.1 : 1; return {...x, eff: x.score * m}; })
+    .sort((p, q) => q.eff - p.eff || (q.vote || 0) - (p.vote || 0)).slice(0, n)
+    .map(({d, eff, score, ...rest}) => rest);
 }
 async function buildSuggestions() {
   if (building) return;
@@ -419,12 +426,17 @@ async function buildSuggestions() {
     const neg = seeds.filter(s => s.rating === 1).slice(0, 15);
     const cPos = seeds.filter(s => s.wife === 'liked' && s.rating >= 3).sort((a,b) => W[b.rating] - W[a.rating] || (b.u||0) - (a.u||0)).slice(0, 30);
     const cNeg = seeds.filter(s => s.wife === 'meh' || s.rating === 1).slice(0, 15);
+    const NO_W = -1;
+    const noAll = live().filter(s => s.status === 'no').sort((x,y) => (y.u||0) - (x.u||0));
+    const noA = noAll.slice(0, 15), noC = noAll.filter(s => s.plan === 'both').slice(0, 15);
     const k = known(), recs = {};
-    const need = [...new Map([...pos, ...neg, ...cPos, ...cNeg].map(s => [s.id, s])).values()];
+    const need = [...new Map([...pos, ...neg, ...cPos, ...cNeg, ...noA].map(s => [s.id, s])).values()];
     let done = 0;
     await pool(need, 5, async s => { recs[s.id] = await recsOf(s.id); buildProg = `${++done} מתוך ${need.length}`; if (ui.tab === 'sugg') render(); });
-    const a = scoreRecs([...pos.map(s => ({name: s.name, w: W[s.rating], list: recs[s.id]})), ...neg.map(s => ({name: s.name, w: W[1], list: recs[s.id]}))], k);
-    const c = cPos.length ? scoreRecs([...cPos.map(s => ({name: s.name, w: W[s.rating] + 1, list: recs[s.id]})), ...cNeg.map(s => ({name: s.name, w: -1.5, list: recs[s.id]}))], k) : [];
+    const a0 = scoreRecs([...pos.map(s => ({name: s.name, w: W[s.rating], list: recs[s.id]})), ...neg.map(s => ({name: s.name, w: W[1], list: recs[s.id]})), ...noA.map(s => ({name: s.name, w: NO_W, list: recs[s.id]}))], k, 60);
+    const c0 = cPos.length ? scoreRecs([...cPos.map(s => ({name: s.name, w: W[s.rating] + 1, list: recs[s.id]})), ...cNeg.map(s => ({name: s.name, w: -1.5, list: recs[s.id]})), ...noC.map(s => ({name: s.name, w: NO_W, list: recs[s.id]}))], k, 60) : [];
+    buildProg = 'מעדכן סדרות קצרות…'; if (ui.tab === 'sugg') render();
+    const a = await shortBoost(a0), c = await shortBoost(c0);
     // חדשות: דיסקאבר לפי הז'אנרים המובילים
     const gw = {};
     for (const s of pos) { const d = cache[s.id]?.d || await details(s.id).catch(() => null); (d?.genres || []).forEach(g => { if (!EXCLUDE_GENRES.includes(g)) gw[g] = (gw[g] || 0) + W[s.rating]; }); }
@@ -588,7 +600,7 @@ function applyWifeSeed() {
   if (n) toast('סומנו ' + n + ' סדרות שצפיתם בהן יחד');
 }
 /* ייבוא חד־פעמי נוסף (נשלח ב-19.12.2026) */
-const APP_VER = 'v21';
+const APP_VER = 'v22';
 const IMPORT2 = `House of Cards (2013), 4
 Lost (2004), 3, liked
 The White Lotus (2021), 4, liked
@@ -780,7 +792,7 @@ document.addEventListener('click', async e => {
       dlgClose(); render(); toast('נשמר'); break;
     }
     case 'want': setShow(id, {status: 'want', rating: null, ...(state.shows[id]?.plan ? {} : {plan: ui.mode === 'both' ? 'both' : 'solo'})}, metaOf(id, sugg && [...sugg.a, ...(sugg.b || []), ...(sugg.c || [])].find(x => x.id == id))); render(); toast(ui.mode === 'both' ? 'נוסף לרשימת הצפייה: ביחד' : 'נוסף לרשימת הצפייה: לבד'); break;
-    case 'no': setShow(id, {status: 'no', rating: null}, metaOf(id, sugg && [...sugg.a, ...(sugg.b || []), ...(sugg.c || [])].find(x => x.id == id))); render(); toast('לא תוצע שוב'); break;
+    case 'no': setShow(id, {status: 'no', rating: null, ...(state.shows[id]?.plan ? {} : {plan: ui.mode === 'both' ? 'both' : 'solo'})}, metaOf(id, sugg && [...sugg.a, ...(sugg.b || []), ...(sugg.c || [])].find(x => x.id == id))); render(); toast('לא תוצע שוב'); break;
     case 'restore': setShow(id, {status: 'want'}); render(); break;
     case 'remove': setShow(id, {status: 'del', rating: null}); dlgClose(); render(); toast('הוסר'); break;
     case 'add': openAdd(); break;
