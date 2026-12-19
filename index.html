@@ -430,8 +430,13 @@ function openImport() {
 }
 async function doImport() {
   const lines = ($('#imp').value || '').split('\n').map(l => l.trim()).filter(Boolean);
-  const log = $('#implog'); let n = 0;
-  log.textContent = '';
+  const log = $('#implog'); log.textContent = '';
+  const n = await importLines(lines, log);
+  log.textContent += `\nנוספו ${n} סדרות. בדוק שהזיהוי נכון, ודרג את מה שחסר דירוג.`;
+  render(); refreshAll();
+}
+async function importLines(lines, log) {
+  let n = 0;
   for (const line of lines) {
     const m = line.match(/^(.*?)\s*[,;|]\s*([1-4wW])$/);
     let name = (m ? m[1] : line).trim();
@@ -448,8 +453,59 @@ async function doImport() {
       n++; log.textContent += `✓ ${name} ← ${it.name} (${(it.first_air_date || '').slice(0,4)})${want ? ' · רוצה לראות' : ''}\n`;
     } catch(e) { log.textContent += `✗ ${name} — ${errText(e)}\n`; if (e.message === 'BADKEY' || e.message === 'NOKEY') break; }
   }
-  log.textContent += `\nנוספו ${n} סדרות. בדוק שהזיהוי נכון, ודרג את מה שחסר דירוג.`;
-  render(); refreshAll();
+  return n;
+}
+
+/* ייבוא ראשוני אוטומטי: פעם אחת, כשהרשימה ריקה ויש מפתח TMDB */
+const SEED = `Game of Thrones (2011), 4
+Breaking Bad (2008), 4
+Better Call Saul (2015), 4
+Dexter (2006), 4
+MobLand (2025), 4
+House of the Dragon (2022), 4
+The Sopranos (1999), 4
+Peaky Blinders (2013), 2
+Narcos (2015), 4
+Ozark (2017), 2
+True Detective (2014), 4
+Fargo (2014), 4
+Mindhunter (2017), 3
+Succession (2018), 3
+Yellowstone (2018), 4
+Money Heist (2017), 3
+Taboo (2017), w
+Gomorrah (2014), 2
+Dark (2017), 2
+Severance (2022), 4
+Prison Break (2005), 3
+Homeland (2011), 2
+Mr. Robot (2015), 2
+The Witcher (2019), 1
+Vikings (2013), 3
+The Last Kingdom (2015), 2
+Stranger Things (2016), 3
+Westworld (2016), 4
+The Last of Us (2023), 4
+Chernobyl (2019), 4
+Band of Brothers (2001), 2
+Squid Game (2021), 3
+The Office (2005), 4
+Friends (1994), 2
+Brooklyn Nine-Nine (2013), 2
+Ted Lasso (2020), 2
+The Bear (2022), 2
+Fauda (2015), 2
+Tehran (2020), 4`;
+let seeding = false;
+async function maybeSeed() {
+  if (seeding || !cfg.key || load('st_seeded') || live().length) return;
+  seeding = true;
+  try {
+    const n = await importLines(SEED.split('\n').map(l => l.trim()).filter(Boolean), {textContent: ''});
+    if (n > 0) { save('st_seeded', 1); toast('יובאו ' + n + ' סדרות. אפשר לעבור עליהן ולתקן'); }
+    render(); refreshAll();
+  } catch(e) { fail(e); }
+  seeding = false;
 }
 
 /* ---------- הגדרות וגיבוי ---------- */
@@ -594,7 +650,7 @@ document.addEventListener('input', e => {
 $('#dlg').addEventListener('close', async () => {
   if (!cfgDirty) return;
   cfgDirty = false; clearBanner();
-  await initFirebase(); render(); refreshAll();
+  await initFirebase(); render(); refreshAll(); maybeSeed();
 });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible') return;
@@ -623,6 +679,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
   await initFirebase();
   render();
   refreshAll();
+  maybeSeed();
   if (ui.tab === 'sugg' && !building && live().some(s => s.rating >= 3) && (!sugg || sugg.sig !== seedSig() || Date.now() - sugg.t > SUGG_TTL)) buildSuggestions();
 })();
 </script>
