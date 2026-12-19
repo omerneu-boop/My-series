@@ -154,7 +154,7 @@ const DETAIL_TTL = 12*3600e3, SUGG_TTL = 24*3600e3;
 const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } };
 const save = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
 let state = load(LS.state) || {shows:{}};
-let cfg   = load(LS.cfg)   || {key:'', fb:''};
+let cfg   = load(LS.cfg)   || {key:'', fb:'', gh:''};
 let cache = load(LS.cache) || {};
 let sugg  = load(LS.sugg)  || null;
 let ui    = Object.assign({tab:'sugg', filter:'all', sort:'next', view:'grid', mode:'me', wplan:'both', showAll:false}, load(LS.ui) || {});
@@ -250,7 +250,7 @@ const seasonsText = n => !n ? '' : n === 1 ? 'עונה אחת' : n + ' עונו�
 function setShow(id, patch, meta = {}) {
   const old = state.shows[id] || {id: +id};
   state.shows[id] = {...old, ...(meta.name ? {name: meta.name} : {}), ...(meta.poster !== undefined ? {poster: meta.poster} : {}), ...(meta.year ? {year: meta.year} : {}), ...patch, u: Date.now()};
-  save(LS.state, state); pushSoon();
+  save(LS.state, state); pushSoon(); tastePushSoon();
 }
 function metaOf(id, pre) {
   const d = cache[id]?.d;
@@ -651,7 +651,7 @@ function applyWifeSeed() {
   if (n) toast('סומנו ' + n + ' סדרות שצפיתם בהן יחד');
 }
 /* ייבוא חד־פעמי נוסף (נשלח ב-19.12.2026) */
-const APP_VER = 'v23';
+const APP_VER = 'v24';
 const IMPORT2 = `House of Cards (2013), 4
 Lost (2004), 3, liked
 The White Lotus (2021), 4, liked
@@ -737,6 +737,31 @@ async function maybeSeed() {
   maybeImport2();
 }
 
+/* ---------- סנכרון הטעם ל-GitHub (taste.json) כדי שהמשימה השבועית של קלוד תראה את הדירוגים ---------- */
+const GH_REPO = 'omerneu-boop/My-series';
+let ghStatus = '', tasteT = null;
+const b64 = str => btoa(unescape(encodeURIComponent(str)));
+function tasteData() {
+  return live().map(s => ({id: +s.id, name: s.name, year: s.year || null, status: s.status, rating: s.rating || null, wife: s.wife || null, plan: s.plan || null})).sort((a, b) => a.id - b.id);
+}
+function tastePushSoon() { if (!cfg.gh) return; clearTimeout(tasteT); tasteT = setTimeout(pushTaste, 20000); }
+async function pushTaste() {
+  if (!cfg.gh || !navigator.onLine) return;
+  const shows = tasteData(); if (!shows.length) return;
+  const sig = JSON.stringify(shows);
+  if (localStorage.getItem('st_tastesig') === sig) return;
+  const H = {Authorization: 'Bearer ' + cfg.gh, Accept: 'application/vnd.github+json'}, url = `https://api.github.com/repos/${GH_REPO}/contents/taste.json`;
+  try {
+    let sha; const g = await fetch(url + '?ref=main&t=' + Date.now(), {headers: H, cache: 'no-store'});
+    if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error('GET ' + g.status);
+    const body = JSON.stringify({updated: new Date().toISOString().slice(0, 10), shows}, null, 0);
+    const r = await fetch(url, {method: 'PUT', headers: {...H, 'Content-Type': 'application/json'}, body: JSON.stringify({message: 'Update taste', content: b64(body), branch: 'main', ...(sha ? {sha} : {})})});
+    if (!r.ok) throw new Error('PUT ' + r.status);
+    localStorage.setItem('st_tastesig', sig); ghStatus = 'הטעם סונכרן ל-GitHub ✓ ' + new Date().toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit'});
+  } catch (e) { ghStatus = 'הסנכרון נכשל (' + (e.message || e) + '). בדוק שהטוקן תקף ויש לו הרשאת Contents: Read and write.'; }
+  const el = $('#ghst'); if (el) el.textContent = ghStatus;
+}
+
 /* ---------- הגדרות וגיבוי ---------- */
 function openSettings() {
   dlgOpen(`<h2 style="margin:0 0 6px;font-size:19px">הגדרות</h2>
@@ -746,6 +771,9 @@ function openSettings() {
     <label class="f" for="ffb">הגדרות Firebase (אופציונלי, כרגע: פרויקט המתכונים)</label>
     <textarea id="ffb" placeholder="ברירת מחדל: הפרויקט של המתכונים. אפשר להדביק כאן אחר.">${esc(cfg.fb)}</textarea>
     <p class="sub" id="syncst">${esc(syncStatus)}</p>
+    <label class="f" for="fgh">טוקן GitHub לעדכון אוטומטי של המלצות קלוד (אופציונלי)</label>
+    <input type="password" id="fgh" dir="ltr" value="${esc(cfg.gh || '')}" autocomplete="off" placeholder="github_pat_…">
+    <p class="sub" id="ghst" style="margin:4px 0 0">${esc(ghStatus) || (cfg.gh ? 'הדירוגים שלך נשלחים ל-GitHub אוטומטית ✓' : 'מאפשר לקלוד לראות את הדירוגים ולעדכן המלצות כל שבוע, בלי העתק-הדבק.')}</p>
     <div class="acts"><button class="btn pri" data-act="savecfg">שמור</button><button class="btn" data-act="export">ייצוא גיבוי</button><label class="btn" style="cursor:pointer">ייבוא גיבוי<input type="file" id="fimp" accept="application/json" hidden></label><button class="btn" data-act="close" style="margin-inline-start:auto">סגור</button></div>
     <p dir="ltr" style="margin:16px 0 0;font-size:11px;line-height:1.5;color:var(--mut);text-align:center">This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org" target="_blank" rel="noopener" style="color:inherit">TMDB</a>.<br>Streaming availability data by JustWatch via TMDB.<br>${APP_VER}</p>`);
 }
@@ -852,7 +880,7 @@ document.addEventListener('click', async e => {
     case 'doimport': doImport(); break;
     case 'settings': openSettings(); break;
     case 'savecfg':
-      cfg = {key: $('#fkey').value.trim(), fb: $('#ffb').value.trim()}; save(LS.cfg, cfg); cfgDirty = true;
+      cfg = {key: $('#fkey').value.trim(), fb: $('#ffb').value.trim(), gh: ($('#fgh')?.value || '').trim()}; save(LS.cfg, cfg); cfgDirty = true; tastePushSoon();
       dlgClose(); toast('נשמר'); break;
     case 'export': {
       const a = document.createElement('a');
@@ -878,8 +906,8 @@ document.addEventListener('change', e => {
 });
 let cfgDirty = false;
 document.addEventListener('input', e => {
-  if (e.target.id === 'fkey' || e.target.id === 'ffb') {
-    cfg = {key: ($('#fkey')?.value ?? cfg.key).trim(), fb: ($('#ffb')?.value ?? cfg.fb).trim()};
+  if (e.target.id === 'fkey' || e.target.id === 'ffb' || e.target.id === 'fgh') {
+    cfg = {key: ($('#fkey')?.value ?? cfg.key).trim(), fb: ($('#ffb')?.value ?? cfg.fb).trim(), gh: ($('#fgh')?.value ?? cfg.gh ?? '').trim()};
     save(LS.cfg, cfg); cfgDirty = true;
     const st = $('#keyst'); if (st) st.textContent = cfg.key ? 'המפתח נשמר במכשיר הזה ✓' : '';
   }
@@ -932,6 +960,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   render();
   refreshAll();
   loadClaudeRecs();
+  setTimeout(tastePushSoon, 100);
   maybeSeed();
   maybeImport2();
   if (ui.tab === 'sugg' && !building && live().some(s => s.rating >= 3) && (!sugg || sugg.sig !== seedSig() || Date.now() - sugg.t > SUGG_TTL)) buildSuggestions();
