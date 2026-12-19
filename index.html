@@ -321,7 +321,7 @@ function card(it, why, plan) {
 }
 const toCard = it => ({id: it.id, name: it.name, poster: it.poster_path ?? it.poster, year: it.year ?? (it.first_air_date || '').slice(0,4), vote: it.vote_average ?? it.vote, overview: it.overview, genres: it.genre_ids ?? it.genres});
 
-function renderSugg() {
+function renderSuggInner() {
   const seeds = live().filter(s => (s.status === 'seen' || s.status === 'watching') && s.rating >= 3);
   const mode = ui.mode === 'both' ? 'both' : 'me';
   const seg = `<div class="seg"><button class="${mode === 'me' ? 'on' : ''}" data-act="mode" data-v="me">בשבילי</button><button class="${mode === 'both' ? 'on' : ''}" data-act="mode" data-v="both">לשנינו</button></div>`;
@@ -343,6 +343,57 @@ function renderSugg() {
   ${b.length ? `<h2 class="sec">חדשות שמתאימות לך</h2><p class="sub">סדרות שעלו בחודשים האחרונים בז׳אנרים שאתה אוהב.</p>${b.map(x => card(x, whyHtml('ז׳אנרים: ', x.because))).join('')}` : ''}`;
 }
 const hidden = id => state.shows[id] && state.shows[id].status !== 'del';
+
+/* ---------- המלצות של קלוד: רשימה שנכתבת ידנית ב-recs.json ומתעדכנת בשיחה ---------- */
+const CL_KEY = 'st_cl_v1';
+let cl = load(CL_KEY) || {updated: null, items: []};
+const clCards = () => (cl.items || []).map(x => x.card).filter(Boolean);
+async function loadClaudeRecs() {
+  try {
+    const r = await fetch('recs.json', {cache: 'no-store'});
+    if (!r.ok) return;
+    const j = await r.json();
+    const old = new Map((cl.items || []).map(x => [x.key, x]));
+    const out = (j.items || []).map(e => ({key: e.name + '|' + e.year, mode: e.mode === 'both' ? 'both' : 'me', why: e.why, e, card: old.get(e.name + '|' + e.year)?.card || null}));
+    cl = {updated: j.updated, items: out}; if (ui.tab === 'sugg') render();
+    if (cfg.key) {
+      await pool(out.filter(x => !x.card), 4, async x => {
+        try {
+          let r2 = await tmdb('/search/tv', {query: x.e.name, first_air_date_year: x.e.year});
+          if (!(r2.results || []).length) r2 = await tmdb('/search/tv', {query: x.e.name});
+          const it = (r2.results || [])[0]; if (it) x.card = toCard(it);
+        } catch(e) {}
+      });
+    }
+    cl.items.forEach(x => delete x.e);
+    save(CL_KEY, cl); if (ui.tab === 'sugg') render();
+  } catch(e) {}
+}
+function claudeSection(mode) {
+  if (!(cl.items || []).length) return '';
+  const k = known();
+  const items = cl.items.filter(x => x.card && x.mode === mode && !k.has(x.card.id));
+  const when = cl.updated ? ' · עודכן ' + new Date(cl.updated).toLocaleDateString('he-IL') : '';
+  return `<h2 class="sec">המלצות של קלוד</h2><p class="sub">נבחרו ידנית לפי הדירוגים שלך${when}.</p>` +
+    (items.map(x => card(x.card, esc(x.why))).join('') || '<div class="empty">אין המלצות חדשות כרגע. אפשר לבקש ממני בשיחה לעדכן.</div>') +
+    `<div class="acts" style="justify-content:center;margin:6px 0 4px"><button class="btn" data-act="copyprofile">העתק סיכום טעם לעדכון</button></div>`;
+}
+function tasteSummary() {
+  const L = live(), nm = s => s.name + (s.year ? ' (' + s.year + ')' : '') + (s.wife === 'liked' ? ' [יחד, היא אהבה]' : s.wife === 'meh' ? ' [יחד, היא פחות]' : '');
+  const grp = (t, f) => { const a = L.filter(f).map(nm); return a.length ? t + ' (' + a.length + '): ' + a.join('; ') : ''; };
+  return ['סיכום הטעם שלי, לעדכון ההמלצות של קלוד:',
+    grp('אהבתי מאוד', s => s.rating === 4 && s.status !== 'want'), grp('אהבתי', s => s.rating === 3 && s.status !== 'want'),
+    grp('הפסקתי באמצע', s => s.rating === 2), grp('לא אהבתי', s => s.rating === 1),
+    grp('לא מעניין', s => s.status === 'no'), grp('רוצה לראות, ביחד', s => s.status === 'want' && s.plan === 'both'),
+    grp('רוצה לראות, לבד', s => s.status === 'want' && s.plan === 'solo'), grp('רוצה לראות, לא שויך', s => s.status === 'want' && s.plan !== 'both' && s.plan !== 'solo')
+  ].filter(Boolean).join('\n');
+}
+function renderSugg() {
+  const inner = renderSuggInner(), mode = ui.mode === 'both' ? 'both' : 'me';
+  const i = inner.indexOf('</div>') + 6;
+  return inner.slice(0, i) + claudeSection(mode) + inner.slice(i);
+}
+
 
 function renderWant() {
   const want = live().filter(s => s.status === 'want').sort((a,b) => (b.u||0) - (a.u||0));
@@ -600,7 +651,7 @@ function applyWifeSeed() {
   if (n) toast('סומנו ' + n + ' סדרות שצפיתם בהן יחד');
 }
 /* ייבוא חד־פעמי נוסף (נשלח ב-19.12.2026) */
-const APP_VER = 'v22';
+const APP_VER = 'v23';
 const IMPORT2 = `House of Cards (2013), 4
 Lost (2004), 3, liked
 The White Lotus (2021), 4, liked
@@ -791,8 +842,8 @@ document.addEventListener('click', async e => {
       setShow(id, {status: v, ...(v === 'want' || v === 'no' ? {rating: null} : {})}, metaOf(id, sheetPre));
       dlgClose(); render(); toast('נשמר'); break;
     }
-    case 'want': setShow(id, {status: 'want', rating: null, ...(state.shows[id]?.plan ? {} : {plan: ui.mode === 'both' ? 'both' : 'solo'})}, metaOf(id, sugg && [...sugg.a, ...(sugg.b || []), ...(sugg.c || [])].find(x => x.id == id))); render(); toast(ui.mode === 'both' ? 'נוסף לרשימת הצפייה: ביחד' : 'נוסף לרשימת הצפייה: לבד'); break;
-    case 'no': setShow(id, {status: 'no', rating: null, ...(state.shows[id]?.plan ? {} : {plan: ui.mode === 'both' ? 'both' : 'solo'})}, metaOf(id, sugg && [...sugg.a, ...(sugg.b || []), ...(sugg.c || [])].find(x => x.id == id))); render(); toast('לא תוצע שוב'); break;
+    case 'want': setShow(id, {status: 'want', rating: null, ...(state.shows[id]?.plan ? {} : {plan: ui.mode === 'both' ? 'both' : 'solo'})}, metaOf(id, [...(sugg ? [...sugg.a, ...(sugg.b || []), ...(sugg.c || [])] : []), ...clCards()].find(x => x.id == id))); render(); toast(ui.mode === 'both' ? 'נוסף לרשימת הצפייה: ביחד' : 'נוסף לרשימת הצפייה: לבד'); break;
+    case 'no': setShow(id, {status: 'no', rating: null, ...(state.shows[id]?.plan ? {} : {plan: ui.mode === 'both' ? 'both' : 'solo'})}, metaOf(id, [...(sugg ? [...sugg.a, ...(sugg.b || []), ...(sugg.c || [])] : []), ...clCards()].find(x => x.id == id))); render(); toast('לא תוצע שוב'); break;
     case 'restore': setShow(id, {status: 'want'}); render(); break;
     case 'remove': setShow(id, {status: 'del', rating: null}); dlgClose(); render(); toast('הוסר'); break;
     case 'add': openAdd(); break;
@@ -810,6 +861,7 @@ document.addEventListener('click', async e => {
     }
     case 'refresh': clearBanner(); refreshAll(true); if (ui.tab === 'sugg') buildSuggestions(); break;
     case 'rebuild': buildSuggestions(); break;
+    case 'copyprofile': { const txt = tasteSummary(); (navigator.clipboard?.writeText ? navigator.clipboard.writeText(txt).then(() => toast('הסיכום הועתק, הדבק אותו בשיחה עם קלוד')) : Promise.reject()).catch(() => { dlgOpen(`<h2 style="margin:0 0 8px;font-size:19px">סיכום טעם</h2><p class="sub">העתק והדבק בשיחה עם קלוד.</p><textarea readonly rows="10" style="width:100%" dir="auto">${esc(txt)}</textarea><div class="acts" style="margin-top:12px"><button class="btn" data-act="close" style="margin-inline-start:auto">סגור</button></div>`); }); break; }
     case 'install': if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } hideInstall(); break;
     case 'noinstall': save('st_noinstall', 1); hideInstall(); break;
   }
@@ -879,6 +931,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   applyPatch2();
   render();
   refreshAll();
+  loadClaudeRecs();
   maybeSeed();
   maybeImport2();
   if (ui.tab === 'sugg' && !building && live().some(s => s.rating >= 3) && (!sugg || sugg.sig !== seedSig() || Date.now() - sugg.t > SUGG_TTL)) buildSuggestions();
