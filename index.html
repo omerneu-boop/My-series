@@ -506,9 +506,14 @@ async function importLines(lines, log) {
     const ym = name.match(/^(.*?)\s*\((\d{4})\)$/);
     const year = ym ? ym[2] : null; if (ym) name = ym[1].trim();
     try {
-      let r = year ? await tmdb('/search/tv', {query: name, first_air_date_year: year}) : null;
-      if (!r || !(r.results || []).length) r = await tmdb('/search/tv', {query: name});
-      const it = (r.results || [])[0];
+      const idm = name.match(/^@(\d+)\s*(.*)$/);
+      let it;
+      if (idm) { const d = await tmdb('/tv/' + idm[1]); it = {id: d.id, name: d.name, poster_path: d.poster_path, first_air_date: d.first_air_date}; name = idm[2] || d.name; }
+      else {
+        let r = year ? await tmdb('/search/tv', {query: name, first_air_date_year: year}) : null;
+        if (!r || !(r.results || []).length) r = await tmdb('/search/tv', {query: name});
+        it = (r.results || [])[0];
+      }
       if (!it) { log.textContent += `✗ ${name} — לא נמצא\n`; continue; }
       if (known().has(it.id)) { log.textContent += `• ${it.name} — כבר ברשימה\n`; continue; }
       setShow(it.id, {status: want ? 'want' : 'seen', rating, ...(want ? {} : {wife: wifeV || 'solo'})}, {name: it.name, poster: it.poster_path, year: (it.first_air_date || '').slice(0,4)});
@@ -595,20 +600,28 @@ Only Murders in the Building (2021), 1
 Fleabag (2016), 1
 The Last Dance (2020), 4`;
 const IMPORT4 = `Dexter: Resurrection (2025), 4, solo`;
+const IMPORT5 = `Dexter: New Blood (2021), 4, solo
+@112646 The Chef (2020), 4, liked`;
 /* תיקון חד־פעמי (19.12.2026): The Bear נצפתה יחד ואהבתם מאוד */
-const PATCH1 = {'thebear': {rating: 4, wife: 'liked'}};
+const PATCH1 = {};
 function applyPatch1() {
   if (load('st_patch1') || !live().length) return;
   const map = PATCH1;
   let hit = 0;
   live().forEach(s => { const pt = map[nkey(s.name)]; if (pt) { setShow(s.id, pt); hit++; } });
-  if (!hit) return;
+  if (!hit && Object.keys(map).length) return;
   save('st_patch1', 1); render();
+}
+/* תיקון: The Bear חזרה לסימון המקורי (הכוונה הייתה לסדרה הישראלית ״הטבח״) */
+function applyPatch2() {
+  if (load('st_patch2') || !live().length) return;
+  live().forEach(s => { if (nkey(s.name) === 'thebear' && s.rating === 4 && s.wife === 'liked') setShow(s.id, {rating: 2, wife: 'meh'}); });
+  save('st_patch2', 1); render();
 }
 let importingX = false;
 async function maybeImport2() {
   if (importingX || seeding || !cfg.key || !live().length) return;
-  const jobs = [['st_import2', IMPORT2], ['st_import3', IMPORT3], ['st_import4', IMPORT4]].filter(j => !load(j[0]));
+  const jobs = [['st_import2', IMPORT2], ['st_import3', IMPORT3], ['st_import4', IMPORT4], ['st_import5', IMPORT5]].filter(j => !load(j[0]));
   if (!jobs.length) return;
   importingX = true;
   try {
@@ -636,6 +649,7 @@ async function maybeSeed() {
   seeding = false;
   applyWifeSeed();
   applyPatch1();
+  applyPatch2();
   maybeImport2();
 }
 
@@ -817,6 +831,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
   await initFirebase();
   applyWifeSeed();
   applyPatch1();
+  applyPatch2();
   render();
   refreshAll();
   maybeSeed();
