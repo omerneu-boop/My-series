@@ -1,18 +1,21 @@
 {
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "items": [
-    {"name": "Narcos: Mexico", "year": 2018, "mode": "me", "why": "המשך ישיר לעולם של Narcos, שדירגת ״אהבתי מאוד״: עליית קרטל גוודלחרה מההתחלה."},
     {"name": "Shogun", "year": 2024, "mode": "me", "why": "אפוס היסטורי עם עונה סגורה: האינטריגות של Game of Thrones בלי להתחייב לשמונה עונות."},
     {"name": "Mayor of Kingstown", "year": 2021, "mode": "me", "why": "פשע וכלא בעולם אפל ואלים, מבית טיילור שרידן. אם אהבת את Yellowstone ואת MobLand, זה בכיוון."},
     {"name": "The Americans", "year": 2013, "mode": "me", "why": "זוג מרגלים סובייטים בפרברי וושינגטון: דרמה משפחתית ומתח, בהשראת הגיבורים האפורים של Breaking Bad."},
     {"name": "Bosch", "year": 2014, "mode": "me", "why": "חקירות רצח מוקפדות ומחוספסות, למי שאהב את Mindhunter ואת True Detective."},
     {"name": "Industry", "year": 2020, "mode": "me", "why": "דרמת בנקאות אינטנסיבית של HBO, בכיוון Succession. עונה 4 נחשבת הטובה ביותר שלה."},
-    {"name": "The Pitt", "year": 2025, "mode": "both", "why": "דרמה רפואית אינטנסיבית, פרק לכל שעה במשמרת. העונה השנייה זכתה לביקורות מצוינות."},
-    {"name": "Lupin", "year": 2021, "mode": "both", "why": "גנב אלגנטי בפריז: ההנאה של Money Heist ושל Prison Break, בעונות קצרות."},
     {"name": "Black Doves", "year": 2024, "mode": "both", "why": "ריגול ופעולה מהירים עם הומור שחור, בעונות קצרות."},
     {"name": "Mare of Easttown", "year": 2021, "mode": "both", "why": "מאותו יוצר של Task: פשע ודרמה בפרבר אמריקאי, מיני־סדרה סגורה."},
     {"name": "Hijack", "year": 2023, "mode": "both", "why": "מתח בזמן אמת על טיסה חטופה: שבעה פרקים, אחד אחרי השני."},
     {"name": "The Night Agent", "year": 2023, "mode": "both", "why": "מתח פוליטי מהיר שקל לראות ברצף, בכיוון Prison Break."},
-    {"name": "Bodyguard", "year": 2018, "mode": "both", "why": "מתח בריטי של שישה פרקים בלבד, קצר ומורט עצבים."}
+    {"name": "Bodyguard", "year": 2018, "mode": "both", "why": "מתח בריטי של שישה פרקים בלבד, קצר ומורט עצבים."},
+    {"name": "The Lowdown", "year": 2025, "mode": "me", "why": "פשע נואר באוקלהומה עם איתן הוק: חקירה מפותלת וחצי־מגוחכת באווירה של Fargo ושל True Detective, ששתיהן קיבלו ממך ״אהבתי מאוד״."},
+    {"name": "Furious", "year": 2026, "mode": "me", "why": "סוכנת FBI מול רוצחת סדרתית שפוגעת בגברים בעלי כוח: מתח אפל בכיוון Dexter ו-Mindhunter, עם ציוני ביקורת כמעט מושלמים."},
+    {"name": "The Jinx: The Life and Deaths of Robert Durst", "year": 2015, "mode": "me", "why": "דוקו פשע מותח עד הרגע האחרון, למי שאהב את Don't F**k with Cats ואת Dahmer; שישה פרקים בלבד."},
+    {"name": "Happy Valley", "year": 2014, "mode": "both", "why": "דרמת פשע בריטית מחוספסת עם שוטרת בלתי נשכחת, שלוש עונות קצרות: בכיוון Better Call Saul ו-Task שגם אשתך אהבה."},
+    {"name": "Beef", "year": 2023, "mode": "both", "why": "סכסוך כביש שיוצא משליטה והופך לדרמה שחורה ומצחיקה: באווירה של The White Lotus, שגם אשתך אהבה, בעשרה פרקים."},
+    {"name": "The Night Manager", "year": 2016, "mode": "both", "why": "ריגול אלגנטי עם סוחר נשק, שש פרקים בעונה הראשונה: בכיוון Tehran ו-Prison Break שגם אשתך אהבה."}
   ]
 }
