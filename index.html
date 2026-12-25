@@ -372,7 +372,7 @@ async function loadClaudeRecs() {
 function claudeSection(mode) {
   if (!(cl.items || []).length) return '';
   const k = known();
-  const items = cl.items.filter(x => x.card && x.mode === mode && !k.has(x.card.id));
+  const items = cl.items.filter(x => x.card && x.mode === mode && !k.has(x.card.id) && +x.card.vote >= MIN_VOTE);
   const when = cl.updated ? ' · עודכן ' + new Date(cl.updated).toLocaleDateString('he-IL') : '';
   return `<h2 class="sec">המלצות של קלוד</h2><p class="sub">נבחרו ידנית לפי הדירוגים שלך${when}.</p>` +
     (items.map(x => card(x.card, esc(x.why))).join('') || '<div class="empty">אין המלצות חדשות כרגע. אפשר לבקש ממני בשיחה לעדכן.</div>') +
@@ -435,7 +435,8 @@ async function hydrate(ids) {
 }
 
 /* ---------- הצעות ---------- */
-function seedSig() { return live().filter(s => s.rating).map(s => s.id + ':' + s.rating + (s.wife ? ':' + s.wife : '')).sort().join(',') + '|' + live().filter(s => s.status === 'no').map(s => s.id).sort().join(','); }
+const MIN_VOTE = 7.5;
+function seedSig() { return 'v' + MIN_VOTE + '|' + live().filter(s => s.rating).map(s => s.id + ':' + s.rating + (s.wife ? ':' + s.wife : '')).sort().join(',') + '|' + live().filter(s => s.status === 'no').map(s => s.id).sort().join(','); }
 const RECS_KEY = 'st_recs_v1', RECS_TTL = 7*864e5;
 let recsCache = load(RECS_KEY) || {};
 async function recsOf(id) {
@@ -456,7 +457,7 @@ function scoreRecs(pairs, k, n = 24) {
     m.set(it.id, e);
   }
   return [...m.values()]
-    .filter(e => e.score > 0 && !k.has(e.it.id) && e.it.poster_path && e.it.vote_count >= 100 && e.it.vote_average >= 7 && !(e.it.genre_ids || []).some(g => EXCLUDE_GENRES.includes(g)))
+    .filter(e => e.score > 0 && !k.has(e.it.id) && e.it.poster_path && e.it.vote_count >= 100 && e.it.vote_average >= MIN_VOTE && !(e.it.genre_ids || []).some(g => EXCLUDE_GENRES.includes(g)))
     .sort((x,y) => y.score - x.score || y.it.vote_average - x.it.vote_average).slice(0, n)
     .map(e => ({...toCard(e.it), score: e.score, because: e.because.sort((p,q) => q.w - p.w).slice(0,3).map(b => b.n)}));
 }
@@ -495,7 +496,7 @@ async function buildSuggestions() {
     let b = [];
     if (top.length) {
       const since = new Date(Date.now() - 270*864e5).toISOString().slice(0,10);
-      const r = await tmdb('/discover/tv', {with_genres: top.join('|'), without_genres: EXCLUDE_GENRES.join(','), 'first_air_date.gte': since, 'vote_count.gte': 40, 'vote_average.gte': 7, sort_by: 'popularity.desc', watch_region: REGION});
+      const r = await tmdb('/discover/tv', {with_genres: top.join('|'), without_genres: EXCLUDE_GENRES.join(','), 'first_air_date.gte': since, 'vote_count.gte': 40, 'vote_average.gte': MIN_VOTE, sort_by: 'popularity.desc', watch_region: REGION});
       const names = top.map(g => GENRES[g]).filter(Boolean);
       b = (r.results || []).filter(it => !k.has(it.id) && it.poster_path && !a.some(x => x.id === it.id) && !(it.genre_ids || []).some(g => EXCLUDE_GENRES.includes(g))).slice(0, 12)
         .map(it => ({...toCard(it), because: names.filter((n,i) => (it.genre_ids || []).includes(top[i]))}));
@@ -651,7 +652,7 @@ function applyWifeSeed() {
   if (n) toast('סומנו ' + n + ' סדרות שצפיתם בהן יחד');
 }
 /* ייבוא חד־פעמי נוסף (נשלח ב-19.12.2026) */
-const APP_VER = 'v25';
+const APP_VER = 'v26';
 const IMPORT2 = `House of Cards (2013), 4
 Lost (2004), 3, liked
 The White Lotus (2021), 4, liked

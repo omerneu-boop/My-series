@@ -1,5 +1,5 @@
 /* מטמון למעטפת האפליקציה, כדי שתיפתח מהר וגם בלי חיבור. נתוני TMDB לא נשמרים כאן (האפליקציה שומרת אותם בעצמה). */
-const VER = 'series-v25';
+const VER = 'series-v26';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
 const POSTERS = 'series-posters-v1';
 
